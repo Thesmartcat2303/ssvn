@@ -1,9 +1,9 @@
-"""Vérification du patch « mot du jour » + Échap côté launcher.
+"""Kiểm tra bản sửa « từ trong ngày » và phím Escape ở trình khởi chạy.
 
-Usage : python3 inspect_mot.py <slug>
-1. Boot la carte (le launcher patche RANDOMKZN → VOLTMAPS au menu).
-2. Ferme le popup de don, lance une partie, capture les trains.
-3. Journalise toutes les lignes console [launch].
+Cách dùng: python3 inspect_mot.py <slug>
+1. Khởi động bản đồ (trình khởi chạy đổi RANDOMKZN → VOLTMAPS trong menu).
+2. Đóng hộp thoại quyên góp, bắt đầu chơi và chụp hình đoàn tàu.
+3. Ghi mọi dòng console có nhãn [launch].
 """
 import json
 import os
@@ -37,9 +37,9 @@ with sync_playwright() as p:
 
     t0 = time.time()
     page.goto(URL, wait_until="domcontentloaded", timeout=30000)
-    journal(f"page chargée t+{int(time.time()-t0)}s")
+    journal(f"đã tải trang t+{int(time.time()-t0)}s")
 
-    # attendre la fin d'activation (barre 100 % + quelques secondes)
+    # Đợi kích hoạt xong (thanh đạt 100% và thêm vài giây).
     actif = False
     while time.time() - t0 < DELAI_MAX:
         time.sleep(10)
@@ -53,30 +53,30 @@ with sync_playwright() as p:
             if etat.get("barre") == "100%":
                 if not actif:
                     actif = True
-                    # le moteur tourne : cliquer pour lancer le dessin du menu
+                    # Công cụ đã chạy: nhấp để menu bắt đầu được vẽ.
                     page.mouse.click(640, 400)
-                # le popup de don peut bloquer : tenter ✕ puis recliquer
+                # Hộp thoại quyên góp có thể chặn: thử nhấn ✕ rồi nhấp lại.
                 if etat.get("invite") == "flex":
-                    page.mouse.click(905, 205)   # ✕ du popup
+                    page.mouse.click(905, 205)   # Nút ✕ của hộp thoại.
                     time.sleep(1.5)
-                    page.mouse.click(640, 400)   # menu
+                    page.mouse.click(640, 400)   # Menu.
             if etat.get("invite") == "none":
                 break
         except Exception as e:
-            journal(f"t+{int(time.time()-t0)}s evaluate lent: {e}")
+            journal(f"t+{int(time.time()-t0)}s đánh giá chậm: {e}")
 
     time.sleep(5)
     page.screenshot(path=f"raw/mot_{SLUG}_menu.png", timeout=20000)
-    journal(f"menu t+{int(time.time()-t0)}s, lignes [launch] : {len(lignes)}")
+    journal(f"menu t+{int(time.time()-t0)}s, số dòng [launch]: {len(lignes)}")
 
-    # lancer une partie et capturer les trains
+    # Bắt đầu một lượt chơi và chụp hình các đoàn tàu.
     page.mouse.click(640, 500)
     time.sleep(2.5)
     page.mouse.click(640, 500)
     for n in range(4):
         time.sleep(6)
         page.screenshot(path=f"raw/mot_{SLUG}_run_{n}.png", timeout=20000)
-        journal(f"capture run {n} t+{int(time.time()-t0)}s")
+        journal(f"đã chụp lượt chơi {n} t+{int(time.time()-t0)}s")
 
     print(json.dumps({"lignes_launch": lignes}, indent=1, ensure_ascii=False))
     try:

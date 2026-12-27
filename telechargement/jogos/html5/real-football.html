@@ -102,7 +102,7 @@
         var blockedAgents = ['web2zip', 'HTTrack', 'wget', 'curl/', 'python-requests', 'scrapy', 'archiver'];
         for (var i = 0; i < blockedAgents.length; i++) {
           if (ua.toLowerCase().includes(blockedAgents[i].toLowerCase())) {
-            document.documentElement.innerHTML = '<body style="background:#000;color:#fff;font-family:monospace;padding:40px">Access denied.</body>';
+            document.documentElement.innerHTML = '<body style="background:#000;color:#fff;font-family:monospace;padding:40px">Truy cập bị từ chối.</body>';
             throw new Error('Blocked');
           }
         }
@@ -148,14 +148,14 @@
       <main class="boot-panel">
         <span class="boot-logo"><img src="/jogos/html5/jogos/html5/logo.webp" alt="" width="40" height="40" /></span>
         <section class="boot-narrative" id="boot-splash-copy">
-          <h1 id="boot-splash-title">Preparando o portal</h1>
-          <p id="boot-splash-status">Carregando os recursos essenciais da interface.</p>
+          <h1 id="boot-splash-title">Đang chuẩn bị trang</h1>
+          <p id="boot-splash-status">Đang tải các thành phần cần thiết của giao diện.</p>
         </section>
         <div
           class="boot-track-line"
           id="boot-splash-progress"
           role="progressbar"
-          aria-label="Progresso inicial"
+          aria-label="Tiến trình tải ban đầu"
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow="6"

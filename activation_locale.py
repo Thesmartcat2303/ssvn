@@ -1,19 +1,19 @@
-"""Activation 100 % locale pour le joueur Reborn (tavvkkj / voltmaps).
+"""Kích hoạt hoàn toàn cục bộ cho trình chơi Reborn (tavvkkj / voltmaps).
 
-Remplace POST /reborn-api/v1/activate sans réseau :
+Xử lý POST /reborn-api/v1/activate mà không cần mạng:
 
-- l'enveloppe de contenu (protectedContentEnvelope) est rejouée depuis la
-  dernière réponse de la même carte en cache disque : elle est chiffrée pour
-  le handshake ECDH P-256 *fixe* du SW (raw/cle_ec_fixe.json), donc reste
-  déchiffrable quelle que soit la session ;
-- le token d'activation (JWT EdDSA) est reconstruit avec le nonce Unity de la
-  requête courante, puis signé par la clé locale (cle_activation.json).
+- gói nội dung (protectedContentEnvelope) được lấy lại từ phản hồi gần nhất
+  của cùng bản đồ trong bộ nhớ đệm trên đĩa. Gói được mã hóa cho bước bắt tay
+  ECDH P-256 *cố định* của service worker (raw/cle_ec_fixe.json), nên vẫn
+  giải mã được ở mọi phiên;
+- token kích hoạt (JWT EdDSA) được dựng lại với nonce Unity của yêu cầu hiện
+  tại, rồi ký bằng khóa cục bộ (cle_activation.json).
 
-Modes (variable MODE_ACTIVATION, pour diagnostic) :
-  rejoue  → token en cache renvoyé tel quel (nonce/exp d'origine)
-  nonce   → token reconstruit mais signature NON valide (teste si le client
-            vérifie vraiment la signature Ed25519)
-  forge   → token reconstruit et signé par la clé locale (mode normal)
+Các chế độ (biến MODE_ACTIVATION, dùng khi chẩn đoán):
+  rejoue  → gửi nguyên token trong bộ nhớ đệm (nonce/exp ban đầu)
+  nonce   → dựng lại token nhưng chữ ký KHÔNG hợp lệ (kiểm tra máy khách có
+            thật sự xác minh chữ ký Ed25519 không)
+  forge   → dựng lại token và ký bằng khóa cục bộ (chế độ bình thường)
 """
 import base64
 import json
@@ -24,7 +24,7 @@ DOSSIER = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(DOSSIER, "cache")
 FICHIER_CLE = os.path.join(DOSSIER, "cle_activation.json")
 
-MODE = os.environ.get("MODE_ACTIVATION", "rejoue")  # rejoue | forge | nonce (diagnostic)
+MODE = os.environ.get("MODE_ACTIVATION", "rejoue")  # rejoue | forge | nonce (chẩn đoán)
 
 _index = None
 
@@ -38,7 +38,7 @@ def _b64url_decode(txt: str) -> bytes:
 
 
 def _charger_index():
-    """slug → réponse activate la plus récente du cache disque."""
+    """Ánh xạ slug đến phản hồi activate mới nhất trong bộ nhớ đệm trên đĩa."""
     global _index
     if _index is not None:
         return _index
@@ -63,13 +63,13 @@ def _charger_index():
 
 
 def _generer_cle():
-    """Crée la paire Ed25519 locale si absente ; retourne {privee, publique}."""
+    """Tạo cặp khóa Ed25519 cục bộ nếu chưa có; trả về {privee, publique}."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     cle = Ed25519PrivateKey.generate()
     jeu = {"privee": _b64url(cle.private_bytes_raw()),
            "publique": _b64url(cle.public_key().public_bytes_raw()),
-           "kid": "tvk-20260813-1",   # même kid que l'amont (vérifié côté client)
-           "note": "clé locale — la clé publique correspondante est patchée dans reborn-shared.data.br"}
+           "kid": "tvk-20260813-1",   # Cùng kid với nguồn (máy khách kiểm tra).
+           "note": "khóa cục bộ — khóa công khai tương ứng đã được chỉnh trong reborn-shared.data.br"}
     with open(FICHIER_CLE, "w") as f:
         json.dump(jeu, f, indent=1)
     return jeu
@@ -86,7 +86,7 @@ def _signer(privee_b64: str, message: bytes) -> bytes:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives.serialization import load_der_private_key
     brut = _b64url_decode(privee_b64)
-    # graine PKCS#8 non désirée : on reconstruit depuis la graine brute 32 o
+    # Không dùng hạt giống PKCS#8; dựng lại từ hạt giống thô 32 byte.
     cle = Ed25519PrivateKey.from_private_bytes(brut)
     return cle.sign(message)
 
@@ -98,9 +98,9 @@ def _token_reconstruit(template: dict, nonce_unity: str, signer: bool) -> str:
     charge["unityNonce"] = nonce_unity
     charge["origin"] = "https://tavvkkj.xyz"
     charge["iat"] = maintenant
-    # TTL court comme l'amont (90 s) : le moteur ne revalide pas l'expiration en
-    # cours de partie (preuve : sessions en ligne de plusieurs heures), mais un
-    # TTL délirant (+10 ans) fait échouer la validation des claims.
+    # TTL ngắn như phía nguồn (90 giây). Công cụ không kiểm tra lại hạn dùng
+    # trong lúc chơi (đã quan sát các phiên trực tuyến kéo dài nhiều giờ),
+    # nhưng TTL quá dài (+10 năm) làm bước kiểm tra claim thất bại.
     ttl = int(os.environ.get("TTL_JETON", "120"))
     charge["exp"] = maintenant + ttl
     message = _b64url(json.dumps(entete, separators=(",", ":")).encode()).encode() + b"." + \
@@ -113,31 +113,31 @@ def _token_reconstruit(template: dict, nonce_unity: str, signer: bool) -> str:
 
 
 def activer(corps: bytes):
-    """Point d'entrée serveur : corps POST activate → (statut, json, ctype)."""
+    """Điểm vào của máy chủ: nội dung POST activate → (mã trạng thái, JSON, kiểu nội dung)."""
     try:
         requete = json.loads(corps or b"{}")
     except Exception:
-        return 400, b'{"erreur":"corps invalide"}', "application/json"
+        return 400, '{"erreur":"nội dung yêu cầu không hợp lệ"}'.encode("utf-8"), "application/json"
     slug = requete.get("slug") or requete.get("contentSlug") or ""
     nonce = str(requete.get("unityNonce") or "")
     index = _charger_index()
     entree = index.get(slug) or index.get(slug.replace("-reborn$", "")) or index.get(requete.get("contentSlug") or "")
     if not entree:
-        return 404, json.dumps({"erreur": "pas de reponse activate en cache pour " + slug}).encode(), "application/json"
+        return 404, json.dumps({"erreur": "không có phản hồi activate trong bộ nhớ đệm cho " + slug}, ensure_ascii=False).encode(), "application/json"
     template = entree[1]
     reponse = dict(template)
-    # déclare le reçu comme officiel : sans ces champs le moteur affiche le
-    # popup « Site non officiel » (IsOfficialReceipt / HostMatchesOfficial)
+    # Đánh dấu biên nhận là chính thức; thiếu các trường này thì công cụ hiện
+    # hộp thoại « Trang không chính thức » (IsOfficialReceipt / HostMatchesOfficial).
     reponse["officialReceipt"] = True
     reponse["isOfficialReceipt"] = True
     reponse["hostMatchesOfficial"] = True
 
     if MODE == "rejoue":
-        pass                                   # token d'origine, tel quel
+        pass                                   # Giữ nguyên token ban đầu.
     else:
         signer = (MODE == "forge")
         token = _token_reconstruit(template, nonce, signer)
-        # reflects du payload dans la réponse (cohérence top-level ↔ token)
+        # Chép các trường trong payload vào phản hồi (khớp cấp cao nhất ↔ token).
         charge = json.loads(_b64url_decode(token.split(".")[1]))
         reponse["activationToken"] = token
         for champ in ("unityNonce", "iat", "exp", "origin"):

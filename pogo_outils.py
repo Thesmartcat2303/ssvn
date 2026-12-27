@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Pogo — récupération des cartes pogo d'ashuni.lol pour le miroir Volt Maps.
+"""Pogo — lấy bản đồ Pogo từ ashuni.lol cho bản sao Volt Maps.
 
-Deux architectures côté ashuni :
-  * « reborn »  : reborn.json + loader/framework/wasm/data parts (Unity 2020+)
-                  bootés par createUnityInstance (cas de transylvania) ;
-  * « classic » : build Unity 2018/2019 piloté par UnityLoader.2019.2.js et un
-                  manifest json (dataUrl/wasmCodeUrl/wasmFrameworkUrl relatifs).
-                  Le mode pogo est choisi PAR LE BUILD via l'URL de la page
-                  (?mode=pogo) — le même manifest sert training et pogo.
+Hai kiến trúc ở phía ashuni:
+  * « reborn » : reborn.json cùng loader/framework/wasm/các phần dữ liệu
+                 (Unity 2020+), khởi động bằng createUnityInstance
+                 (trường hợp transylvania);
+  * « classic »: bản build Unity 2018/2019 chạy bằng UnityLoader.2019.2.js
+                 và manifest JSON (dataUrl/wasmCodeUrl/wasmFrameworkUrl tương
+                 đối). BẢN BUILD chọn chế độ Pogo qua URL của trang
+                 (?mode=pogo); cùng manifest dùng cho Training và Pogo.
 
-Usage :
-  python3 pogo_outils.py telecharger [slug ...]   # télécharge les builds
-  python3 pogo_outils.py pages                    # (re)génère les index.html
-  python3 pogo_outils.py inventaire               # état local des builds
-  python3 pogo_outils.py vignettes [slug ...]     # vignettes ashuni
-  python3 pogo_outils.py nospawn [slug ...]       # poids du pickup PogoStick -> 0
+Cách dùng:
+  python3 pogo_outils.py telecharger [slug ...]   # tải các bản build
+  python3 pogo_outils.py pages                    # tạo/tạo lại index.html
+  python3 pogo_outils.py inventaire               # xem trạng thái build cục bộ
+  python3 pogo_outils.py vignettes [slug ...]     # ảnh thu nhỏ ashuni
+  python3 pogo_outils.py nospawn [slug ...]       # trọng số vật phẩm PogoStick -> 0
 """
 import glob
 import io
@@ -30,9 +31,9 @@ RACINE = os.path.dirname(os.path.abspath(__file__))
 POGO = os.path.join(RACINE, "telechargement", "pogo")
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"
 
-# slug ashuni -> sources. `json` : URL du manifest (classic) ; `reborn` :
-# chemin du reborn.json + fichiers du dossier Build/<carte>-reborn/.
-# `titre` : nom affiché sur la page de jeu.
+# Slug ashuni -> nguồn. `json` là URL manifest (classic); `reborn` là đường
+# dẫn reborn.json và các tệp trong Build/<carte>-reborn/.
+# `titre` là tên hiển thị trên trang chơi.
 SOURCES = {
     "transylvania": {
         "type": "reborn", "titre": "Transylvania",
@@ -50,8 +51,8 @@ SOURCES = {
         "type": "classic", "titre": "Paris",
         "json": "https://builds.ashuni.lol/Build/paris/paris.training.json",
         "titre_page": "Paris",
-        # variante du loader « 4399 » attendue par le framework du build :
-        # "" (4399.js), ".z", ".sf" ou None (build standard, pas de 4399)
+        # Biến thể loader « 4399 » mà framework của bản build cần:
+        # "" (4399.js), ".z", ".sf" hoặc None (build thường, không có 4399).
         "loader_4399": "",
     },
     "moscow": {
@@ -177,9 +178,9 @@ SOURCES = {
     },
 }
 
-# Loaders « modularisés » : le framework du build appelle my4399UnityModule ;
-# le UnityLoader.2019.2.js d'ashuni (patché) lui substitue ce module quand le
-# build est détecté modularisé. Trois variantes existent selon les cartes.
+# Với các loader chia mô-đun, framework gọi my4399UnityModule;
+# UnityLoader.2019.2.js đã chỉnh của ashuni dùng mô-đun này khi phát hiện
+# bản build chia mô-đun. Có ba biến thể tùy bản đồ.
 LOADERS_4399 = {
     "4399": "https://ashuni.lol/js/4399.js",
     "4399.z": "https://ashuni.lol/js/4399.z.js",
@@ -187,7 +188,7 @@ LOADERS_4399 = {
 }
 
 TEMPLATE_CLASSIC = """<!DOCTYPE html>
-<html lang="fr">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -217,7 +218,7 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
 <body>
 <div id="game"></div>
 <div id="pogo-barre">
-  <span id="pogo-texte">Chargement de {titre} (pogo)… ≈ {taille_mo} Mo</span>
+  <span id="pogo-texte">Đang tải {titre} (Pogo)… khoảng {taille_mo} MB</span>
   <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
 </div>
 <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
@@ -229,14 +230,14 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
   var filet = null;
   function demarrer() {{
     filet = window.pogoFilet();
-    window.pogoUI.message("Chargement de {titre} (pogo)… ≈ {taille_mo} Mo (première visite : 1 à 2 min, ensuite en cache)", 0);
+    window.pogoUI.message("Đang tải {titre} (Pogo)… khoảng {taille_mo} MB (lần đầu: 1–2 phút; các lần sau dùng bộ nhớ đệm)", 0);
     window.pogoPatchCompression(window.UnityLoader);
     window.unityGame = window.UnityLoader.instantiate("game", "{json_local}", {{
       onProgress: function (instance, progres) {{
         window.__pogoProgres = progres;
         window.pogoUI.message(
-          progres < 1 ? "Chargement… " + Math.round(progres * 100) + "%"
-                      : "Initialisation du moteur…",
+          progres < 1 ? "Đang tải… " + Math.round(progres * 100) + "%"
+                      : "Đang khởi tạo công cụ…",
           progres * 100);
         if (progres >= 0.95) clearTimeout(filet);
       }},
@@ -260,7 +261,7 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
 """
 
 TEMPLATE_REBORN = """<!DOCTYPE html>
-<html lang="fr">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -291,7 +292,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
 <div id="unity-container">
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="pogo-barre">
-    <span id="pogo-texte">Chargement de {titre} (pogo)… ≈ {taille_mo} Mo</span>
+    <span id="pogo-texte">Đang tải {titre} (Pogo)… khoảng {taille_mo} MB</span>
     <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
   </div>
   <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
@@ -311,7 +312,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
     var suite = Promise.resolve([]);
     return urls.reduce(function (chaine, url, ix) {{
       return chaine.then(function (tampons) {{
-        window.pogoUI.message("Téléchargement du contenu " + (ix + 1) + "/" +
+        window.pogoUI.message("Đang tải nội dung " + (ix + 1) + "/" +
           urls.length + "…", (ix / urls.length) * 25);
         return fetch(url).then(function (rep) {{
           if (!rep.ok) throw new Error("HTTP " + rep.status + " — " + url);
@@ -322,7 +323,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
         }});
       }});
     }}, suite).then(function (tampons) {{
-      window.pogoUI.message("Fusion du contenu…", 28);
+      window.pogoUI.message("Đang ghép nội dung…", 28);
       var total = 0;
       tampons.forEach(function (t) {{ total += t.byteLength; }});
       var fusion = new Uint8Array(total);
@@ -348,12 +349,12 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
         return fichier(n) + "?v=tagbot1";
       }});
       return fusionnerParties(dataUrls).then(function (dataBlobUrl) {{
-        window.pogoUI.message("Démarrage du moteur…", 30);
+        window.pogoUI.message("Đang khởi động công cụ…", 30);
         return new Promise(function (resoudre, rejeter) {{
           var script = document.createElement("script");
           script.src = fichier(m.loaderUrl);
           script.onload = function () {{ resoudre(dataBlobUrl); }};
-          script.onerror = function () {{ rejeter(new Error("loader introuvable")); }};
+          script.onerror = function () {{ rejeter(new Error("không tìm thấy loader")); }};
           document.body.appendChild(script);
         }}).then(function (dataBlobUrl) {{
           var canvas = document.getElementById("unity-canvas");
@@ -379,7 +380,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
             window.__pogoProgres = progres;
             var pct = 30 + progres * 70;
             window.pogoUI.message(
-              "Chargement… " + Math.round(pct) + "%", pct);
+              "Đang tải… " + Math.round(pct) + "%", pct);
             if (progres >= 0.98) {{
               clearTimeout(filet);
               var barre = document.getElementById("pogo-barre");
@@ -408,10 +409,10 @@ def curl(url, destination):
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     r = subprocess.run(["curl", "-sL", "--fail", "-A", UA, url, "-o", destination])
     if r.returncode != 0:
-        print(f"  !! échec : {url}")
+        print(f"  !! tải thất bại: {url}")
         return False
     taille = os.path.getsize(destination)
-    print(f"  ok ({taille // 1024 // 1024} Mo) {os.path.basename(destination)}")
+    print(f"  đã tải ({taille // 1024 // 1024} MB) {os.path.basename(destination)}")
     return True
 
 
@@ -419,7 +420,7 @@ def telecharger(slugs):
     for slug in slugs:
         source = SOURCES.get(slug)
         if not source:
-            print(f"inconnu : {slug}")
+            print(f"không nhận ra bản đồ: {slug}")
             continue
         dossier = os.path.join(POGO, slug)
         print(f"— {slug} ({source['type']})")
@@ -436,7 +437,7 @@ def telecharger(slugs):
                 nom = manifest[cle].split("?")[0]
                 cible = os.path.join(dossier, nom)
                 if os.path.isfile(cible) and os.path.getsize(cible) > 0:
-                    print(f"  déjà là : {nom}")
+                    print(f"  đã có: {nom}")
                     continue
                 base = source["json"].rsplit("/", 1)[0]
                 curl(f"{base}/{nom}", cible)
@@ -447,45 +448,45 @@ def telecharger(slugs):
             for nom in source["fichiers"]:
                 cible = os.path.join(dossier, "Build", nom)
                 if os.path.isfile(cible) and os.path.getsize(cible) > 0:
-                    print(f"  déjà là : {nom}")
+                    print(f"  đã có: {nom}")
                     continue
                 curl(f"{source['build_dir']}/{nom}", cible)
 
 
-# Remplacements de branding « Ashuni » -> « join .gg/tagbot », TOUS à longueur
-# d'octets égale (les data files ont des offsets internes absolus : jamais
-# agrandir ni raccourcir). Pour les valeurs JSON trop courtes, on absorbe le
-# \r\n + indentation du membre suivant (le JSON reste valide).
+# Đổi nhãn « Ashuni » thành « join .gg/tagbot » với ĐÚNG cùng số byte
+# (tệp dữ liệu dùng vị trí byte tuyệt đối: không được tăng/giảm độ dài).
+# Với giá trị JSON quá ngắn, dùng thêm \r\n và khoảng trắng thụt dòng của
+# trường tiếp theo; JSON vẫn hợp lệ.
 BRANDING = [
-    # slots JSON de 19 chars (cairo, hongkong, paris) : padding interne
+    # Vị trí JSON 19 ký tự (cairo, hongkong, paris): thêm đệm bên trong.
     (b'"Ashuni             "', b'"join .gg/tagbot    "'),
-    # transylvania (table de chaînes .NET, hors JSON, 19 chars)
+    # transylvania (bảng chuỗi .NET ngoài JSON, 19 ký tự).
     (b'PremultipliedPreserveSigAshuni             Pressed',
      b'PremultipliedPreserveSigjoin .gg/tagbot    Pressed'),
-    # slots JSON de 12 chars (newyork, tokyo, venice, winterholiday) :
-    # on absorbe \r\n + 2 espaces (4 octets) et on rend 1 espace -> +3 pour
-    # la valeur : 12 + 3 = 15 = len("join .gg/tagbot")
+    # Vị trí JSON 12 ký tự (newyork, tokyo, venice, winterholiday): dùng
+    # \r\n và 2 dấu cách (4 byte), trả lại 1 dấu cách -> thêm 3 byte cho giá
+    # trị: 12 + 3 = 15 = len("join .gg/tagbot").
     (b'"Ashuni      ",\r\n  "', b'"join .gg/tagbot", "'),
     (b'"By Ashuni   ",\r\n  "', b'"join .gg/tagbot", "'),
-    # entrées de tas binaires length-préfixées (non affichées ou secondaires)
+    # Mục trong vùng nhớ nhị phân có tiền tố độ dài (không hiển thị hoặc phụ).
     (b'\x0b\x00\x00\x00Ashuni     \x00', b'\x0b\x00\x00\x00.gg/tagbot \x00'),
     (b'\x0a\x00\x00\x00Ashuni    \x00', b'\x0a\x00\x00\x00.gg/tagbot\x00'),
     (b'VersionByAshuni ', b'VersionBytagbot '),
-    # tables de localisation COMPRESSÉES des builds brotli (barcelona, beijing,
+    # Bảng bản địa hóa đã NÉN trong các bản build brotli (barcelona, beijing,
     # buenosaires, havana, houston, iceland, london, mexico, miami, monaco,
-    # neworleans, saintpetersburg, sanfrancisco, zurich) : valeur « Ashuni »
-    # (FRONT_UI_TAPTEE détourné par ashuni) avec espace final, 7 octets —
-    # même longueur obligatoire, on rend « tagbot ».
+    # neworleans, saintpetersburg, sanfrancisco, zurich): giá trị « Ashuni »
+    # (FRONT_UI_TAPTEE được ashuni dùng lại) có dấu cách cuối, dài 7 byte.
+    # Phải giữ nguyên độ dài; thay bằng « tagbot ».
     (b'Ashuni ', b'tagbot '),
 ]
 VERSION_BRANDING = "tagbot2-20261002"
 
 
 def branding():
-    """Remplace « Ashuni » par « join .gg/tagbot » dans tous les builds (même
-    longueur d'octets) et bump le ?v= des manifests pour casser le cache.
-    Les data files brotli/gzip sont décompressés, patchés puis recompressés
-    (les motifs vivent dans l'archive claire, pas dans le flux compressé)."""
+    """Đổi « Ashuni » thành « join .gg/tagbot » trong mọi bản build (giữ
+    nguyên số byte) và tăng ?v= của manifest để làm mới bộ nhớ đệm.
+    Tệp dữ liệu brotli/gzip được giải nén, chỉnh, rồi nén lại (mẫu nằm trong
+    dữ liệu đã giải nén, không nằm trong luồng dữ liệu nén)."""
     import glob as _glob
     fichiers = (sorted(_glob.glob(os.path.join(POGO, '*', '*.data.unityweb')))
                 + [os.path.join(POGO, 'transylvania', 'Build',
@@ -500,7 +501,7 @@ def branding():
         try:
             data, compresse = _decompresser_unityweb(brut)
         except Exception:
-            # tranche brute (data part de transylvania...) : octets directs
+            # Đoạn dữ liệu thô (phần dữ liệu transylvania...): sửa byte trực tiếp.
             data, compresse = brut, False
         original = data
         remplacements = 0
@@ -518,10 +519,10 @@ def branding():
                     fh.write(data)
             modifies.add(slug)
         reste = data.count(b'Ashuni')
-        print(f"{os.path.relpath(chemin, POGO)}: {remplacements} remplacements"
-              + (f" ({reste} 'Ashuni' restants)" if reste else ""))
-    # bump du ?v= des dataUrl UNIQUEMENT des builds modifiés (les data sont
-    # servies immutable : sans bump, les navigateurs garderaient l'ancien)
+        print(f"{os.path.relpath(chemin, POGO)}: đã thay {remplacements} chỗ"
+              + (f" (còn {reste} chỗ 'Ashuni')" if reste else ""))
+    # CHỈ tăng ?v= của dataUrl ở bản build đã chỉnh (dữ liệu được phục vụ
+    # dưới dạng immutable; không tăng thì trình duyệt vẫn dùng bản cũ).
     for slug in sorted(modifies):
         if slug == 'transylvania':
             _bump_index_reborn_version('transylvania', VERSION_BRANDING)
@@ -542,26 +543,26 @@ def branding():
             print(f"{slug}/build.json: dataUrl -> ?v={VERSION_BRANDING}")
 
 
-# ——— « pogo au sol » : plus de pickups PogoStick dans les rails ———
-# Deux mécanismes de spawn de pickups :
-#   1. le tirage pondéré de PickupManager (MonoBehaviour sérialisé, tableau
-#      `_pickupData` : 12 entrées de 40 octets, poids float à l'octet 36 ;
-#      entrée PickupType.PogoStick = 2048) ;
-#   2. des **PickupSpawnPoint forcés** embarqués dans les sections de piste
-#      (sections `*_pogostick_*`) : MonoBehaviour « PickupSpawnPoint » avec
-#      __forceSpawnPickupType = 2048 (71 dans paris) — ils contournent le
-#      tirage pondéré. C'est EUX qui pondent les bâtons rouges sur les rails.
-# Neutralisation : poids de l'entrée 2048 → 0 + m_Enabled = 0 sur chaque
-# PickupSpawnPoint forcé (Unity n'appelle PAS Awake d'un composant désactivé
-# → jamais enregistré auprès de PickupManager → l'emplacement reste vide).
-# La touche P (StartPogostick) et l'arme directe Espace (transylvania) sont
-# indépendantes et continuent de fonctionner.
+# ——— Tắt « Pogo trên đường ray »: không xuất hiện vật phẩm PogoStick ———
+# Có hai cơ chế tạo vật phẩm:
+#   1. PickupManager chọn theo trọng số (MonoBehaviour đã tuần tự hóa, mảng
+#      `_pickupData`: 12 mục, mỗi mục 40 byte, trọng số float ở byte 36;
+#      PickupType.PogoStick = 2048);
+#   2. Các **PickupSpawnPoint bắt buộc** trong đoạn đường ray
+#      (`*_pogostick_*`): MonoBehaviour « PickupSpawnPoint » có
+#      __forceSpawnPickupType = 2048 (71 điểm ở paris). Chúng bỏ qua bước
+#      chọn theo trọng số và tạo gậy đỏ ngay trên ray.
+# Cách tắt: đặt trọng số mục 2048 về 0 và m_Enabled = 0 cho từng
+# PickupSpawnPoint bắt buộc (Unity KHÔNG gọi Awake của thành phần đã tắt,
+# nên nó không đăng ký với PickupManager và vị trí đó để trống).
+# Phím P (StartPogostick) và phím Cách trực tiếp (transylvania) hoạt động
+# độc lập và vẫn dùng được.
 VERSION_NOSPAWN = "nospawn2-20260921"
 TYPE_POGO = 2048
 
 
 def _lire_entrees_webdata(d):
-    """Découpe une archive UnityWebData1.0 en [(chemin, contenu)]."""
+    """Tách gói UnityWebData1.0 thành [(đường dẫn, nội dung)]."""
     assert d[:15] == b"UnityWebData1.0", d[:15]
     hdr = struct.unpack_from("<I", d, 16)[0]
     off = 20
@@ -576,7 +577,7 @@ def _lire_entrees_webdata(d):
 
 
 def _ecrire_entrees_webdata(entrees):
-    """Réassemble une archive UnityWebData1.0 (16 octets de magie, PAS 17)."""
+    """Ghép lại gói UnityWebData1.0 (16 byte định danh, KHÔNG PHẢI 17)."""
     taille = 20 + sum(12 + len(c.encode()) for c, _ in entrees)
     buf = io.BytesIO()
     buf.write(b"UnityWebData1.0\x00")
@@ -593,10 +594,10 @@ def _ecrire_entrees_webdata(entrees):
 
 
 def _patcher_bundle_pogo(blob):
-    """Charge data.unity3d avec UnityPy :
-    - poids de l'entrée PogoStick de PickupManager -> 0 ;
-    - m_Enabled = 0 sur chaque PickupSpawnPoint qui force le PogoStick.
-    Retourne (nouveau blob, poids avant, modifié, points_désactivés)."""
+    """Dùng UnityPy mở data.unity3d:
+    - đặt trọng số PogoStick của PickupManager về 0;
+    - đặt m_Enabled = 0 cho mọi PickupSpawnPoint ép tạo PogoStick.
+    Trả về (dữ liệu mới, trọng số cũ, đã sửa, số điểm đã tắt)."""
     import UnityPy
     env = UnityPy.load(blob)
     scripts = {}
@@ -621,7 +622,7 @@ def _patcher_bundle_pogo(blob):
             continue
         _, pid = struct.unpack_from("<iq", brut, 16)
         if pid in cibles:
-            # en-tête commun (28) + m_Name + 2 bools + PPtr prefab + float
+            # Header chung (28) + m_Name + 2 bool + PPtr prefab + float.
             p = 28
             n = struct.unpack_from("<i", brut, p)[0]
             p = ((p + 4 + n) + 3) & ~3
@@ -646,7 +647,7 @@ def _patcher_bundle_pogo(blob):
                 obj.set_raw_data(brut)
                 modifie = True
         elif pid in points:
-            # en-tête (28) + m_Name + PPtr parent + mode + force
+            # Header (28) + m_Name + PPtr cha + chế độ + giá trị bắt buộc.
             if len(brut) < 60:
                 continue
             p = 28
@@ -668,8 +669,8 @@ def _patcher_bundle_pogo(blob):
 
 
 def _decompresser_unityweb(d):
-    """Retourne (archive claire, était_compressé). Certains builds ashuni
-    sont livrés en brotli (pas de magic ; on essaie, gzip en secours)."""
+    """Trả về (gói đã giải nén, trước đó có nén không). Một số bản build
+    ashuni dùng brotli (không có byte định danh; thử brotli rồi đến gzip)."""
     if d[:8] == b"UnityWeb":
         return d, False
     import gzip
@@ -682,7 +683,7 @@ def _decompresser_unityweb(d):
     import brotli
     d2 = brotli.decompress(d)
     if d2[:8] != b"UnityWeb":
-        raise ValueError("archive decompressée non reconnue")
+        raise ValueError("không nhận ra gói sau khi giải nén")
     return d2, True
 
 
@@ -690,13 +691,13 @@ def _nospawn_classic(slug):
     dossier = os.path.join(POGO, slug)
     manifest = os.path.join(dossier, "build.json")
     if not os.path.isfile(manifest):
-        print(f"{slug}: pas de build.json, ignoré")
+        print(f"{slug}: thiếu build.json, bỏ qua")
         return
     with open(manifest, encoding="utf-8-sig") as fh:
         m = json.load(fh)
     chemin = os.path.join(dossier, m.get("dataUrl", "").split("?")[0])
     if not os.path.isfile(chemin):
-        print(f"{slug}: data file absent ({chemin})")
+        print(f"{slug}: thiếu tệp dữ liệu ({chemin})")
         return
     with open(chemin, "rb") as fh:
         d = fh.read()
@@ -710,7 +711,7 @@ def _nospawn_classic(slug):
             nouveau, poids, modifie, pts = _patcher_bundle_pogo(contenu)
             points_total += pts
             if poids is None:
-                print(f"{slug}: PAS de PickupManager, ignoré")
+                print(f"{slug}: KHÔNG có PickupManager, bỏ qua")
                 return
             if modifie:
                 sortie.append((chemin_entree, nouveau))
@@ -733,9 +734,9 @@ def _nospawn_classic(slug):
         m["dataUrl"] = url.split("?")[0] + f"?v={VERSION_NOSPAWN}"
         with open(manifest, "w", encoding="utf-8") as fh:
             json.dump(m, fh, indent=2)
-        print(f"{slug}: poids pogo -> 0 + {points_total} points de spawn pogo désactivés, dataUrl -> ?v={VERSION_NOSPAWN}")
+        print(f"{slug}: trọng số Pogo -> 0, tắt {points_total} điểm tạo Pogo, dataUrl -> ?v={VERSION_NOSPAWN}")
     else:
-        print(f"{slug}: déjà à 0 (rien à faire)")
+        print(f"{slug}: trọng số đã là 0 (không cần sửa)")
 
 
 def _nospawn_reborn(slug):
@@ -743,7 +744,7 @@ def _nospawn_reborn(slug):
     parties = sorted(p for p in glob.glob(os.path.join(dossier, "Build", "*.data.part*"))
                      if not p.endswith(".bak-original"))
     if not parties:
-        print(f"{slug}: pas de data parts, ignoré")
+        print(f"{slug}: thiếu các phần dữ liệu, bỏ qua")
         return
     blob = b"".join(open(p, "rb").read() for p in parties)
     entrees = _lire_entrees_webdata(blob)
@@ -756,7 +757,7 @@ def _nospawn_reborn(slug):
             nouveau, poids, modifie, pts = _patcher_bundle_pogo(contenu)
             points_total += pts
             if poids is None:
-                print(f"{slug}: PAS de PickupManager, ignoré")
+                print(f"{slug}: KHÔNG có PickupManager, bỏ qua")
                 return
             if modifie:
                 sortie.append((chemin_entree, nouveau))
@@ -767,9 +768,9 @@ def _nospawn_reborn(slug):
             sortie.append((chemin_entree, contenu))
     if not touche:
         _bump_index_reborn(slug)
-        print(f"{slug}: déjà à 0 (rien à faire)")
+        print(f"{slug}: trọng số đã là 0 (không cần sửa)")
         return
-    # sauvegarde des parties d'origine (une seule fois !) puis re-découpage
+    # Chỉ sao lưu các phần gốc MỘT LẦN, sau đó chia lại dữ liệu.
     for p in parties:
         if not os.path.exists(p + ".bak-original"):
             shutil.copy2(p, p + ".bak-original")
@@ -782,13 +783,13 @@ def _nospawn_reborn(slug):
         with open(p, "wb") as fh:
             fh.write(morceau)
     _bump_index_reborn(slug)
-    print(f"{slug}: poids pogo -> 0 + {points_total} points de spawn désactivés, parts re-découpées, ?v -> {VERSION_NOSPAWN}")
+    print(f"{slug}: trọng số Pogo -> 0, tắt {points_total} điểm tạo, chia lại dữ liệu, ?v -> {VERSION_NOSPAWN}")
 
 
 def _bump_index_reborn_version(slug, version):
-    """Bump du ?v= des data parts dans index.html (fichier no-cache, le reste
-    est servi immutable 30 j). L'URL est construite en deux morceaux
-    (« fichier(n) + "?v=..." ») : on remplace aussi la query seule."""
+    """Tăng ?v= của các phần dữ liệu trong index.html (tệp dùng no-cache,
+    phần còn lại immutable 30 ngày). URL được ghép từ hai phần
+    (« fichier(n) + "?v=..." »), nên phải đổi cả chuỗi truy vấn riêng."""
     dossier = os.path.join(POGO, slug)
     index = os.path.join(dossier, "index.html")
     with open(index, encoding="utf-8") as fh:
@@ -805,8 +806,8 @@ def _bump_index_reborn(slug):
 
 
 def nospawn(slugs=None):
-    """Poids du pickup PogoStick -> 0 dans tous les builds (plus de pogo au
-    sol ; la touche pogo et l'arme directe continuent de fonctionner)."""
+    """Đặt trọng số PogoStick về 0 trong mọi bản build (Pogo không còn
+    xuất hiện trên ray; phím Pogo và phím dùng trực tiếp vẫn hoạt động)."""
     for slug, source in SOURCES.items():
         if slugs and slug not in slugs:
             continue
@@ -817,7 +818,7 @@ def nospawn(slugs=None):
 
 
 def taille_carte_mo(slug, source):
-    """Taille totale des fichiers de build de la carte, en Mo arrondis."""
+    """Tổng dung lượng các tệp build của bản đồ, làm tròn theo MB."""
     dossier = os.path.join(POGO, slug)
     total = 0
     if source["type"] == "classic":
@@ -850,7 +851,7 @@ def pages(slugs=None):
             elif nom4399 in ("", ".z", ".sf"):
                 script_4399 = ('<script src="/pogo/unity/4399' + nom4399
                                + '.js"></script>\n')
-            else:   # ex. "subwaySurf14.08"
+            else:   # Ví dụ "subwaySurf14.08".
                 script_4399 = ('<script src="/pogo/unity/' + nom4399
                                + '.js"></script>\n')
             extras = "".join('<script src="' + s + '"></script>\n'
@@ -864,14 +865,14 @@ def pages(slugs=None):
                 slug=slug, taille_mo=taille_mo)
         with open(os.path.join(dossier, "index.html"), "w", encoding="utf-8") as f:
             f.write(gabarit)
-        print(f"page : /pogo/{slug}/")
+        print(f"đã tạo trang: /pogo/{slug}/")
 
 
 def inventaire():
     for slug, source in SOURCES.items():
         dossier = os.path.join(POGO, slug)
         if not os.path.isdir(dossier):
-            print(f"{slug}: ABSENT")
+            print(f"{slug}: CHƯA CÓ")
             continue
         total = 0
         manques = []
@@ -883,8 +884,8 @@ def inventaire():
                 total += os.path.getsize(p)
             else:
                 manques.append(nom)
-        etat = "COMPLET" if not manques else "manque " + ", ".join(manques)
-        print(f"{slug}: {etat} ({total // 1024 // 1024} Mo)")
+        etat = "ĐẦY ĐỦ" if not manques else "thiếu " + ", ".join(manques)
+        print(f"{slug}: {etat} ({total // 1024 // 1024} MB)")
 
 
 if __name__ == "__main__":

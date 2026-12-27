@@ -1,11 +1,11 @@
-"""Audit boot du miroir déployé : galerie + training + pogo.
+"""Kiểm tra khởi động bản sao đã triển khai: thư viện + Training + Pogo.
 
-Usage : python3 audit_boot.py
-1. Galerie publique (https://nocoin.webtvmedia.net/) : cartes présentes,
-   modale beijing propose bien /training/beijing/.
-2. Boot /training/beijing/ (LAN 8907) jusqu'au menu + capture.
-3. Boot /pogo/paris/ (LAN 8907) jusqu'au menu + capture, vérifie commun.js
-   v4 chargé et absence d'erreur fatale.
+Cách dùng: python3 audit_boot.py
+1. Thư viện công khai (https://nocoin.webtvmedia.net/): kiểm tra bản đồ và
+   lựa chọn /training/beijing/ trong hộp thoại của beijing.
+2. Khởi động /training/beijing/ (LAN cổng 8907) đến menu và chụp ảnh.
+3. Khởi động /pogo/paris/ (LAN cổng 8907) đến menu và chụp ảnh; kiểm tra
+   commun.js v4 đã tải và không có lỗi nghiêm trọng.
 """
 import json
 import os
@@ -31,7 +31,7 @@ with sync_playwright() as p:
     ctx.set_default_timeout(15000)
     page = ctx.new_page()
 
-    erreurs = []          # (phase, texte) — un seul handler pour toute la session
+    erreurs = []          # (giai đoạn, nội dung) — một bộ xử lý cho cả phiên
     phase = ["galerie"]
 
     def on_console(msg):
@@ -44,11 +44,11 @@ with sync_playwright() as p:
     def err_de(ph):
         return [t for ph2, t in erreurs if ph2 == ph]
 
-    # ——— 1. galerie publique ———
+    # ——— 1. thư viện công khai ———
     page.goto(PUBLIC + "/", wait_until="domcontentloaded", timeout=40000)
     page.wait_for_selector("#grille a.carte", timeout=20000)
     nb_cartes = page.evaluate("() => document.querySelectorAll('#grille a.carte').length")
-    journal(f"galerie: {nb_cartes} cartes, erreurs console: {len(err_de('galerie'))}")
+    journal(f"thư viện: {nb_cartes} bản đồ, lỗi console: {len(err_de('galerie'))}")
     page.click('#grille a.carte[href="#jouer=beijing"]')
     page.wait_for_selector("#modale:not([hidden])", timeout=5000, state="attached")
     time.sleep(0.5)
@@ -57,11 +57,11 @@ with sync_playwright() as p:
     href_pogo = page.evaluate(
         "() => { const b = document.getElementById('choix-pogo');"
         " return [!b.hidden, b.getAttribute('href')]; }")
-    journal(f"modale beijing → training: {href_training} ; pogo: {href_pogo}")
+    journal(f"hộp thoại beijing → Training: {href_training}; Pogo: {href_pogo}")
     page.screenshot(path=os.path.join(RAW, "audit_galerie.png"), timeout=20000)
     page.click("#modale-fermer")
 
-    # ——— 2. boot training/beijing ———
+    # ——— 2. khởi động training/beijing ———
     phase[0] = "training"
     t0 = time.time()
     page.goto(LAN + "/training/beijing/", wait_until="domcontentloaded", timeout=40000)
@@ -72,19 +72,19 @@ with sync_playwright() as p:
             canvas: (() => { const c = document.querySelector('canvas');
                 return c ? [c.width, c.height] : null; })(),
         })""")
-        journal(f"training t+{int(time.time()-t0)}s canvas={etat.get('canvas')} "
-                f"err={len(err_de('training'))}")
+        journal(f"Training t+{int(time.time()-t0)}s canvas={etat.get('canvas')} "
+                f"lỗi={len(err_de('training'))}")
         if etat.get("canvas") and etat["canvas"] != [300, 150] and etat["canvas"][0] > 400:
             canvas_menu = True
             break
     time.sleep(6)
-    page.mouse.click(640, 400)   # démarrer / passer age gate éventuel
+    page.mouse.click(640, 400)   # Bắt đầu / vượt màn xác nhận tuổi nếu có.
     time.sleep(3)
     page.screenshot(path=os.path.join(RAW, "audit_training_beijing.png"), timeout=20000)
-    journal(f"training: canvas_menu={canvas_menu}, t={int(time.time()-t0)}s, "
-            f"erreurs: {err_de('training')[:6]}")
+    journal(f"Training: canvas_menu={canvas_menu}, t={int(time.time()-t0)}s, "
+            f"lỗi: {err_de('training')[:6]}")
 
-    # ——— 3. boot pogo/paris ———
+    # ——— 3. khởi động pogo/paris ———
     phase[0] = "pogo"
     t0 = time.time()
     page.goto(LAN + "/pogo/paris/", wait_until="domcontentloaded", timeout=40000)
@@ -99,7 +99,7 @@ with sync_playwright() as p:
             canvas: (() => { const c = document.querySelector('canvas');
                 return c ? [c.width, c.height] : null; })(),
         })""")
-        journal(f"pogo t+{int(time.time()-t0)}s {etat} err={len(err_de('pogo'))}")
+        journal(f"Pogo t+{int(time.time()-t0)}s {etat} lỗi={len(err_de('pogo'))}")
         if etat.get("erreur"):
             break
         if (etat.get("progres") is not None and etat["progres"] >= 0.99
@@ -109,7 +109,7 @@ with sync_playwright() as p:
             time.sleep(4)
             break
     page.screenshot(path=os.path.join(RAW, "audit_pogo_paris.png"), timeout=20000)
-    journal(f"pogo: menu={menu}, t={int(time.time()-t0)}s, erreurs: {err_de('pogo')[:6]}")
+    journal(f"Pogo: menu={menu}, t={int(time.time()-t0)}s, lỗi: {err_de('pogo')[:6]}")
 
     print(json.dumps({
         "galerie_nb_cartes": nb_cartes,

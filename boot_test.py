@@ -1,10 +1,10 @@
-"""Test de boot d'une carte Reborn en localhost via Playwright.
+"""Kiểm tra khởi động một bản đồ Reborn trên localhost bằng Playwright.
 
-Usage : python3 boot_test.py <slug> [variant]   (défaut variant=original)
-Sortie : raw/boot_<slug>_<variant>.png + JSON sur stdout.
+Cách dùng: python3 boot_test.py <slug> [variant] (mặc định variant=original)
+Đầu ra: raw/boot_<slug>_<variant>.png và JSON trên stdout.
 
-Succès si : canvas Unity présent, écran d'échec "Startup stopped" absent,
-et le canvas rend autre chose qu'une image noire unie.
+Đạt nếu có canvas Unity, không hiện màn lỗi "Startup stopped", và canvas
+hiển thị nội dung khác một màn đen đồng nhất.
 """
 import json
 import os
@@ -20,7 +20,7 @@ URL = f"http://localhost:8907/{SLUG}/reborn/{VARIANT}"
 DELAI_MAX = int(os.environ.get("DELAI_MAX", "120"))
 PROFIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".profil_nav")
 
-# garde-fou : le script ne peut pas dépasser ce délai, quitte à écrire son JSON
+# Giới hạn thời gian chạy tối đa của tập lệnh (kể cả lúc ghi JSON).
 signal.alarm(int(os.environ.get("DELAI_TOTAL", "300")))
 
 resultat = {"slug": SLUG, "variant": VARIANT, "url": URL,
@@ -30,8 +30,8 @@ resultat = {"slug": SLUG, "variant": VARIANT, "url": URL,
 def journal(*a):
     print(*a, file=sys.stderr, flush=True)
 
-# observé par le hook init : le framework définit __VOLTMAPS_REBORN_LAUNCH__ ;
-# on enveloppe activate() pour voir le receipt réellement retourné au moteur
+# Hook khởi tạo thấy framework đặt __VOLTMAPS_REBORN_LAUNCH__; bọc activate()
+# để quan sát biên nhận thật được trả cho công cụ.
 HOOK_INIT = """
 Object.defineProperty(window, '__VOLTMAPS_REBORN_LAUNCH__', {
   configurable: true,
@@ -40,10 +40,10 @@ Object.defineProperty(window, '__VOLTMAPS_REBORN_LAUNCH__', {
       var orig = v.activate.bind(v);
       v.activate = function (p) {
         return orig(p).then(function (r) {
-          try { console.warn('[HOOK] receipt: ' + JSON.stringify(r).slice(0, 500)); } catch (e) {}
+          try { console.warn('[HOOK] biên nhận: ' + JSON.stringify(r).slice(0, 500)); } catch (e) {}
           return r;
         }, function (e) {
-          try { console.warn('[HOOK] activate err: ' + (e && (e.code || e.message))); } catch (x) {}
+          try { console.warn('[HOOK] lỗi kích hoạt: ' + (e && (e.code || e.message))); } catch (x) {}
           throw e;
         });
       };
@@ -56,8 +56,8 @@ Object.defineProperty(window, '__VOLTMAPS_REBORN_LAUNCH__', {
 """
 
 with sync_playwright() as p:
-    # profil persistant : le Cache Storage (build partagée 191 MB, contenu des
-    # cartes) survit entre les tests au lieu d'être retéléchargé à chaque fois
+    # Hồ sơ trình duyệt cố định: Cache Storage (bản build dùng chung 191 MB và
+    # nội dung bản đồ) được giữ giữa các lần kiểm tra, không phải tải lại.
     ctx = p.chromium.launch_persistent_context(
         PROFIL, viewport={"width": 1280, "height": 720},
         args=["--use-gl=angle", "--enable-webgl", "--ignore-certificate-errors"])
@@ -69,7 +69,7 @@ with sync_playwright() as p:
         t = msg.type
         if t in ("error", "warning"):
             texte = msg.text[:300]
-            if "YO]" in texte:      # instrumentation de boot, non bloquante
+            if "YO]" in texte:      # Mã theo dõi khởi động, không chặn chạy.
                 return
             resultat["erreurs_console"].append(f"{t}: {texte}")
             journal("console:", texte[:160])
@@ -81,18 +81,18 @@ with sync_playwright() as p:
     t0 = time.time()
     try:
         page.goto(URL, wait_until="domcontentloaded", timeout=30000)
-        journal("page chargée")
+        journal("đã tải trang")
     except Exception as e:
         resultat["erreurs_console"].append(f"goto: {e}")
 
     try:
         page.wait_for_selector("canvas", timeout=60000)
         resultat["canvas"] = True
-        journal("canvas présent")
+        journal("đã thấy canvas")
     except Exception:
-        journal("pas de canvas")
+        journal("không thấy canvas")
 
-    # boucle d'attente bornée : splash disparu ou "Startup stopped" vu
+    # Đợi có giới hạn đến khi màn mở đầu biến mất hoặc thấy "Startup stopped".
     while time.time() - t0 < DELAI_MAX and not resultat["startup_stopped"]:
         time.sleep(5)
         try:
@@ -102,19 +102,19 @@ with sync_playwright() as p:
                 "const f1 = !s || getComputedStyle(s).display==='none';"
                 "const f2 = !c || c.classList.contains('parti');"
                 "return f1 && f2;}")
-            journal(f"t+{int(time.time()-t0)}s splash_fini={fini}")
+            journal(f"t+{int(time.time()-t0)}s màn_mở_đầu_đã_xong={fini}")
             if fini and time.time() - t0 > 25:
                 break
         except Exception:
-            journal(f"t+{int(time.time()-t0)}s evaluate lent (jeu occupé)")
+            journal(f"t+{int(time.time()-t0)}s đánh giá chậm (trò chơi đang bận)")
 
     time.sleep(3)
     capture = f"raw/boot_{SLUG}_{VARIANT}.png"
     try:
         page.screenshot(path=capture, timeout=20000)
-        journal("screenshot ok")
+        journal("đã chụp ảnh màn hình")
     except Exception as e:
-        journal(f"screenshot échoué: {e}")
+        journal(f"chụp ảnh màn hình thất bại: {e}")
 
     try:
         box = page.evaluate(
@@ -127,7 +127,7 @@ with sync_playwright() as p:
                                   "width": min(box["w"], 1279),
                                   "height": min(box["h"], 719)}, timeout=20000)
     except Exception as e:
-        journal(f"capture canvas échouée: {e}")
+        journal(f"chụp canvas thất bại: {e}")
 
     try:
         ctx.close()

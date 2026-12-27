@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Installation (ou réparation) complète du site tavvkkj.xyz en local.
+"""Cài đặt (hoặc sửa chữa) toàn bộ bản sao tavvkkj.xyz trên máy cục bộ.
 
-Usage :
-  python3 installe.py                 # installe / vérifie / répare (idempotent)
-  python3 installe.py --prechauffer   # + remplit le cache des 96 cartes (~1-2 h en ligne)
-  python3 installe.py --verifier-seul # seulement les vérifications (rien ne change)
+Cách dùng:
+  python3 installe.py                 # cài / kiểm tra / sửa (chạy lại vẫn an toàn)
+  python3 installe.py --prechauffer   # thêm dữ liệu 96 bản đồ vào bộ nhớ đệm (~1–2 giờ có mạng)
+  python3 installe.py --verifier-seul # chỉ kiểm tra, không thay đổi dữ liệu
 
-Ce que fait l'installation :
-  1. dépendances : python3, playwright + chromium ;
-  2. extrait install/paquet.tar.gz -> telechargement/ (site + build + FICHIERS PATCHÉS ;
-     les chunks Vite ne sont plus disponibles en amont, 404 sur les noms hashés) ;
-  3. télécharge les 2 gros fichiers du build depuis assets.tavvkkj.xyz (260 Mo,
-     avec reprise si interrompu) ;
-  4. crée le symlink reborn-shared.framework.js -> .br (URL préférée du loader) ;
-  5. démarre serve_localhost.py (port 8907) s'il ne tourne pas déjà ;
-  6. optionnel : préchauffage (cache/ des cartes, rempli au fil de l'eau sinon) ;
-  7. vérifie le boot complet d'une carte (atlanta).
+Quy trình cài đặt:
+  1. kiểm tra các thành phần cần có: python3, playwright và chromium;
+  2. giải nén install/paquet.tar.gz vào telechargement/ (trang web, bản build
+     và CÁC TỆP ĐÃ CHỈNH; các phần Vite có tên băm không còn ở máy chủ nguồn,
+     nên tải lại sẽ gặp 404);
+  3. tải hai tệp build lớn từ assets.tavvkkj.xyz (260 MB, có thể tải tiếp);
+  4. tạo liên kết reborn-shared.framework.js -> .br (URL loader ưu tiên);
+  5. khởi động serve_localhost.py (cổng 8907) nếu chưa chạy;
+  6. tùy chọn nạp trước nội dung bản đồ vào cache/ (nếu không, tải khi cần);
+  7. kiểm tra một bản đồ khởi động đầy đủ (atlanta).
 """
 import argparse
 import os
@@ -32,7 +32,7 @@ BUILD = os.path.join(TELECH, "builds", "shared", "enhanced-local-20260907t045830
 PORT = 8907
 TS = "enhanced-local-20260907t045830z"
 AMONT = "https://assets.tavvkkj.xyz/builds/shared"
-# tailles exactes des fichiers amont (validation du téléchargement)
+# Kích thước chính xác của tệp nguồn, dùng để kiểm tra sau khi tải.
 GROS = {
     "reborn-shared.data.br": 200_764_273,
     "reborn-shared.wasm.br": 60_253_494,
@@ -47,7 +47,7 @@ def etape(n, titre):
 def verifie_deps():
     manquants = []
     try:
-        import playwright  # noqa: F401
+        import playwright  # noqa: F401 — kiểm tra thư viện đã cài
     except ImportError:
         manquants.append("playwright (pip install playwright)")
     return manquants
@@ -62,12 +62,12 @@ def playwright_chromium_ok():
 
 def extrait_paquet():
     if not os.path.isfile(PAQUET):
-        journal(f"ERREUR : {PAQUET} manquant")
+        journal(f"LỖI: thiếu {PAQUET}")
         return False
     with tarfile.open(PAQUET) as t:
         try:
             t.extractall(ICI, filter="data")
-        except TypeError:   # Python < 3.12
+        except TypeError:   # Python phiên bản dưới 3.12
             t.extractall(ICI)
     return True
 
@@ -76,12 +76,12 @@ def telecharge_gros():
     for nom, taille in GROS.items():
         dest = os.path.join(BUILD, nom)
         if os.path.isfile(dest) and os.path.getsize(dest) == taille:
-            journal(f"  {nom} : déjà présent ({taille} o)")
+            journal(f"  {nom}: đã có ({taille} byte)")
             continue
         url = f"{AMONT}/{TS}/Build/{nom}"
-        journal(f"  téléchargement {nom} ({taille} o)…")
+        journal(f"  đang tải {nom} ({taille} byte)…")
         try:
-            # boucle de reprise : Range jusqu'à compléter
+            # Tải tiếp bằng Range cho đến khi đủ kích thước.
             while not (os.path.isfile(dest) and os.path.getsize(dest) == taille):
                 deja = os.path.getsize(dest) if os.path.isfile(dest) else 0
                 req = urllib.request.Request(url, headers={"Range": f"bytes={deja}-",
@@ -90,20 +90,20 @@ def telecharge_gros():
                         open(dest, "ab") as f:
                     shutil.copyfileobj(r, f, 1024 * 1024)
         except Exception as e:
-            journal(f"  ERREUR {nom} : {e} (relancer pour reprendre)")
+            journal(f"  LỖI {nom}: {e} (chạy lại để tải tiếp)")
             ok = False
         else:
-            journal(f"  {nom} : OK ({os.path.getsize(dest)} o)")
+            journal(f"  {nom}: xong ({os.path.getsize(dest)} byte)")
     return ok
 
 def symlink_framework():
     cible = os.path.join(BUILD, "reborn-shared.framework.js")
     source = "reborn-shared.framework.js.br"
     if os.path.islink(cible) or os.path.isfile(cible):
-        journal("  symlink framework.js : déjà en place")
+        journal("  liên kết framework.js: đã có")
         return True
     os.symlink(source, cible)
-    journal("  symlink framework.js -> framework.js.br créé")
+    journal("  đã tạo liên kết framework.js -> framework.js.br")
     return True
 
 def port_en_ecoute():
@@ -116,9 +116,9 @@ def port_en_ecoute():
 
 def demarre_serveur():
     if port_en_ecoute():
-        journal(f"  serveur : déjà en écoute sur le port {PORT}")
+        journal(f"  máy chủ: đang nghe ở cổng {PORT}")
         return True
-    journal(f"  démarrage du serveur (port {PORT}, détaché)…")
+    journal(f"  đang khởi động máy chủ (cổng {PORT}, chạy nền)…")
     subprocess.Popen(
         [sys.executable, os.path.join(ICI, "serve_localhost.py"), str(PORT)],
         cwd=ICI, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -127,9 +127,9 @@ def demarre_serveur():
     for _ in range(20):
         time.sleep(0.5)
         if port_en_ecoute():
-            journal("  serveur : OK")
+            journal("  máy chủ: đã sẵn sàng")
             return True
-    journal("  ERREUR : le serveur n'a pas démarré")
+    journal("  LỖI: máy chủ không khởi động được")
     return False
 
 def boot_ok(slug="atlanta"):
@@ -151,58 +151,58 @@ def boot_ok(slug="atlanta"):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--prechauffer", action="store_true",
-                   help="remplit le cache des 96 cartes (long, en ligne)")
+                   help="nạp trước 96 bản đồ vào bộ nhớ đệm (mất nhiều thời gian, cần mạng)")
     p.add_argument("--verifier-seul", action="store_true",
-                   help="ne modifie rien, vérifie seulement")
+                   help="chỉ kiểm tra, không sửa dữ liệu")
     opts = p.parse_args()
 
-    etape(1, "dépendances")
+    etape(1, "kiểm tra các thành phần cần có")
     manquants = verifie_deps()
     if manquants:
-        journal("  manquant :", "; ".join(manquants))
+        journal("  còn thiếu:", "; ".join(manquants))
         if not opts.verifier_seul:
             return 1
     else:
         journal("  python3 + playwright : OK")
     if not playwright_chromium_ok():
-        journal("  chromium de playwright absent -> playwright install chromium")
+        journal("  thiếu Chromium của Playwright -> playwright install chromium")
         if not opts.verifier_seul:
             subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"],
                            check=False)
     else:
         journal("  chromium (playwright) : OK")
 
-    etape(2, "extraction du paquet local (site + build + fichiers patchés)")
+    etape(2, "giải nén gói cục bộ (trang web + bản build + tệp đã chỉnh)")
     if opts.verifier_seul:
-        journal("  (ignoré : --verifier-seul)")
+        journal("  (bỏ qua: --verifier-seul)")
     else:
         extrait_paquet()
-        journal("  telechargement/ en place")
+        journal("  đã chuẩn bị telechargement/")
 
-    etape(3, "gros fichiers du build (260 Mo, en ligne, avec reprise)")
+    etape(3, "tải tệp build lớn (260 MB, cần mạng, hỗ trợ tải tiếp)")
     if not telecharge_gros() and not opts.verifier_seul:
         return 1
 
-    etape(4, "symlink framework.js")
+    etape(4, "tạo liên kết framework.js")
     symlink_framework()
 
-    etape(5, "serveur localhost")
+    etape(5, "khởi động máy chủ localhost")
     if not demarre_serveur():
         return 1
 
     if opts.prechauffer:
-        etape(6, "préchauffage des 96 cartes (cache/)")
+        etape(6, "nạp trước 96 bản đồ vào cache/")
         subprocess.run([sys.executable, os.path.join(ICI, "prechauffage.py")], cwd=ICI)
     else:
-        journal("\n(pas de préchauffage demandé — les cartes seront mises en cache "
-                "au premier chargement, ou lancez python3 installe.py --prechauffer)")
+        journal("\n(chưa yêu cầu nạp trước — bản đồ sẽ được lưu khi mở lần đầu; "
+                "hoặc chạy python3 installe.py --prechauffer)")
 
-    etape(7, "vérification : boot d'une carte")
+    etape(7, "kiểm tra khởi động một bản đồ")
     ok, detail = boot_ok()
     journal("  atlanta :", detail)
     if not ok:
         return 1
-    journal("\nINSTALLATION TERMINÉE — http://localhost:8907/<carte>/reborn/original")
+    journal("\nCÀI ĐẶT HOÀN TẤT — http://localhost:8907/<carte>/reborn/original")
     return 0
 
 if __name__ == "__main__":

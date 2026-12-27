@@ -1,7 +1,7 @@
-"""(Re)télécharge les fichiers JS/config amont et remplace les origines absolues
-par l'origine locale. À relancer si on change le port.
+"""Tải mới/tải lại tệp JS và cấu hình từ nguồn, rồi đổi các nguồn tuyệt đối
+thành nguồn cục bộ. Chạy lại khi thay đổi cổng.
 
-Usage : python3 patch_urls.py [port]   (défaut 8907)
+Cách dùng: python3 patch_urls.py [port] (mặc định 8907)
 """
 import os
 import sys
@@ -30,17 +30,17 @@ def obtenir(url):
 for dest, url in FICHIERS.items():
     try:
         brut = obtenir(url).decode("utf-8")
-        # les origines deviennent l'origine LOCALE (new URL(x, base) reste valide)
+        # Đổi nguồn URL thành nguồn CỤC BỘ (new URL(x, base) vẫn hợp lệ).
         patche = brut.replace("https://assets.voltmaps.xyz", LOCAL)
         patche = patche.replace("https://voltmaps.xyz", LOCAL)
-        # l'API reborn passe par le proxy local (pas de CORS depuis localhost)
+        # API Reborn đi qua proxy cục bộ (tránh lỗi CORS từ localhost).
         patche = patche.replace("https://reborn.voltmaps.xyz", LOCAL + "/reborn-api")
-        # le mode "protected-streaming" est spécifique au vrai serveur -> chemin standard
+        # Chế độ "protected-streaming" chỉ dành cho máy chủ thật -> dùng đường chuẩn.
         patche = patche.replace('"same-origin-protected-streaming"', '"standard"')
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         with open(dest, "w", encoding="utf-8") as f:
             f.write(patche)
         n = brut.count("https://assets.voltmaps.xyz") + brut.count("https://voltmaps.xyz")
-        print(f"patché {dest} ({n} occurrences -> {LOCAL})")
+        print(f"đã chỉnh {dest} ({n} lần xuất hiện -> {LOCAL})")
     except Exception as e:
-        print(f"ECHEC {dest} : {e}")
+        print(f"THẤT BẠI {dest}: {e}")

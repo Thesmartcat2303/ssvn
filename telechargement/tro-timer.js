@@ -52,11 +52,11 @@
 
   /* Touches (Pe) — libellés d'origine */
   var TOUCHES_DEFS = [
-    { id: "splitKey", action: "startSplit", label: "Iniciar / Split" },
-    { id: "resetKey", action: "reset", label: "Resetar" },
-    { id: "undoKey", action: "undoSplit", label: "Desfazer Split" },
-    { id: "skipKey", action: "skipSplit", label: "Pular Split" },
-    { id: "pauseKey", action: "pause", label: "Pausar" }
+    { id: "splitKey", action: "startSplit", label: "Bắt đầu / Tách mốc" },
+    { id: "resetKey", action: "reset", label: "Đặt lại" },
+    { id: "undoKey", action: "undoSplit", label: "Hoàn tác tách mốc" },
+    { id: "skipKey", action: "skipSplit", label: "Bỏ qua mốc" },
+    { id: "pauseKey", action: "pause", label: "Tạm dừng" }
   ];
   function toucheParDefaut(code, key, label) {
     return { code: code, key: key, label: label, ctrl: false, alt: false,
@@ -615,8 +615,8 @@
   var overlay = document.createElement("div");
   overlay.className = "native-timer-overlay";
   overlay.setAttribute("role", "timer");
-  overlay.setAttribute("aria-label", "Cronômetro nativo LiveSplit");
-  overlay.title = "LiveSplit nativo: clique para opcoes; arraste para mover; bordas ou Shift + arraste para redimensionar; duplo clique reseta.";
+  overlay.setAttribute("aria-label", "Bộ đếm giờ LiveSplit");
+  overlay.title = "LiveSplit: nhấp để mở tùy chọn; kéo để di chuyển; kéo cạnh hoặc giữ Shift để đổi kích thước; nhấp đúp để đặt lại.";
   var canvasInl = document.createElement("canvas");
   canvasInl.className = "native-timer-canvas";
   overlay.appendChild(canvasInl);
@@ -1078,7 +1078,7 @@
     var requestWindow = window.documentPictureInPicture &&
       window.documentPictureInPicture.requestWindow;
     if (typeof requestWindow !== "function") {
-      popupNotice = "Popup externo nao esta disponivel neste navegador.";
+      popupNotice = "Trình duyệt này không hỗ trợ cửa sổ đếm giờ riêng.";
       rafraichirMenu(); return;
     }
     var larg = bornInt(borne(reglages.timer.width, 180, 640), 180, 640);
@@ -1087,9 +1087,9 @@
       { width: larg, height: haut }).then(function (win) {
       win.document.open();
       win.document.write(
-        '<!doctype html>\n<html>\n<head>\n  <meta charset="utf-8">\n' +
+        '<!doctype html>\n<html lang="vi">\n<head>\n  <meta charset="utf-8">\n' +
         '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-        "  <title>TRO Timer</title>\n  <style>\n" +
+        "  <title>Bộ đếm giờ TRO</title>\n  <style>\n" +
         "    :root { color-scheme: dark; font-family: Inter, Arial, sans-serif; }\n" +
         "    * { box-sizing: border-box; }\n" +
         "    html, body { width: 100%; height: 100%; margin: 0; background: transparent; color: #f8f8f8; overflow: hidden; }\n" +
@@ -1112,7 +1112,7 @@
       popupOuvert = true; popupNotice = "";
       rendrePopup(); rafraichirMenu();
     }).catch(function () {
-      popupNotice = "Popup externo nao esta disponivel neste navegador.";
+      popupNotice = "Trình duyệt này không hỗ trợ cửa sổ đếm giờ riêng.";
       rafraichirMenu();
     });
   }
@@ -1188,160 +1188,166 @@
   }
   function construireMenu(x, y) {
     var m = el("section", { class: "tro-quick-menu", role: "dialog",
-      "aria-label": "Cronômetro" });
+      "aria-label": "Bộ đếm giờ" });
     /* tête */
     var tete = el("div", { class: "tro-qm-head" });
-    tete.appendChild(el("strong", null, "Cronômetro"));
-    tete.appendChild(el("button", { type: "button", "aria-label": "Fechar menu",
+    tete.appendChild(el("strong", null, "Bộ đếm giờ"));
+    tete.appendChild(el("button", { type: "button", "aria-label": "Đóng menu",
       onclick: function () { fermerMenu(); } }, "✕"));
     m.appendChild(tete);
 
     /* Ações */
-    var a = sectionMenu("Ações");
+    var a = sectionMenu("Thao tác");
     var r1 = el("div", { class: "tro-qm-row" });
-    r1.appendChild(boutonAction("Iniciar / Split", function () { demarrerOuSplit(); rafraichirMenu(); }));
-    r1.appendChild(boutonAction("Resetar", function () { reinitialiser(); rafraichirMenu(); }));
+    r1.appendChild(boutonAction("Bắt đầu / Tách mốc", function () { demarrerOuSplit(); rafraichirMenu(); }));
+    r1.appendChild(boutonAction("Đặt lại", function () { reinitialiser(); rafraichirMenu(); }));
     a.appendChild(r1);
     var r2 = el("div", { class: "tro-qm-row" });
-    r2.appendChild(boutonAction(popup ? "Focar popup" : "Abrir popup", ouvrirPopup));
-    r2.appendChild(boutonAction("Fechar popup", function () { fermerPopup(); rafraichirMenu(); }));
+    r2.appendChild(boutonAction(popup ? "Chuyển đến cửa sổ riêng" : "Mở cửa sổ riêng", ouvrirPopup));
+    r2.appendChild(boutonAction("Đóng cửa sổ riêng", function () { fermerPopup(); rafraichirMenu(); }));
     a.appendChild(r2);
     if (popupNotice) a.appendChild(el("p", { class: "tro-qm-note" }, popupNotice));
     m.appendChild(a);
 
     /* Básico */
-    var b = sectionMenu("Básico");
-    b.appendChild(champBascule("Ativar cronômetro", reglages.overlay.enabled,
+    var b = sectionMenu("Cơ bản");
+    b.appendChild(champBascule("Bật bộ đếm giờ", reglages.overlay.enabled,
       function (v) {
         patchSection("overlay", { enabled: v });
         if (!v) fermerMenu();
       }));
-    b.appendChild(champBascule("Clique alterna", reglages.behavior.clickToggles,
+    b.appendChild(champBascule("Nhấp để bật/tắt", reglages.behavior.clickToggles,
       function (v) { patchSection("behavior", { clickToggles: v }); }));
-    b.appendChild(champBascule("Touch inicia/reseta", reglages.behavior.touchStartReset,
+    b.appendChild(champBascule("Chạm để bắt đầu/đặt lại", reglages.behavior.touchStartReset,
       function (v) { patchSection("behavior", { touchStartReset: v }); }));
-    b.appendChild(champBascule("Atalhos de teclado", reglages.hotkeys.keyboardShortcuts,
+    b.appendChild(champBascule("Phím tắt", reglages.hotkeys.keyboardShortcuts,
       function (v) { patchSection("hotkeys", { keyboardShortcuts: v }); }));
     m.appendChild(b);
 
     /* Auto */
-    var au = sectionMenu("Auto");
-    au.appendChild(champBascule("Modo automático", reglages.automation.enabled,
+    var au = sectionMenu("Tự động");
+    au.appendChild(champBascule("Chế độ tự động", reglages.automation.enabled,
       function (v) { patchSection("automation", { enabled: v }); majDrapeauPiece(); }));
-    au.appendChild(champBascule("Iniciar partida", reglages.automation.startOnGameplay,
+    au.appendChild(champBascule("Bắt đầu khi vào màn chơi", reglages.automation.startOnGameplay,
       function (v) { patchSection("automation", { startOnGameplay: v }); }));
-    au.appendChild(champBascule("Pausar moeda", reglages.automation.pauseOnCoin,
+    au.appendChild(champBascule("Tạm dừng khi nhặt xu", reglages.automation.pauseOnCoin,
       function (v) { patchSection("automation", { pauseOnCoin: v }); majDrapeauPiece(); }));
-    au.appendChild(champBascule("Pausar morte", reglages.automation.pauseOnDeath,
+    au.appendChild(champBascule("Tạm dừng khi nhân vật chết", reglages.automation.pauseOnDeath,
       function (v) { patchSection("automation", { pauseOnDeath: v }); }));
     m.appendChild(au);
 
     /* Overlay */
-    var ov = sectionMenu("Overlay");
+    var ov = sectionMenu("Lớp phủ");
     var g4 = el("div", { class: "tro-qm-grid4" });
     g4.appendChild(champNumerique("X", reglages.overlay.left, 0, 1e5, 1,
       function (v) { patchSection("overlay", { left: v }); }));
     g4.appendChild(champNumerique("Y", reglages.overlay.top, 0, 1e5, 1,
       function (v) { patchSection("overlay", { top: v }); }));
-    g4.appendChild(champNumerique("Largura", reglages.timer.width, 50, 500, 1,
+    g4.appendChild(champNumerique("Chiều rộng", reglages.timer.width, 50, 500, 1,
       function (v) { patchSection("timer", { width: v }); }));
-    g4.appendChild(champNumerique("Altura", reglages.timer.height, 20, 150, 1,
+    g4.appendChild(champNumerique("Chiều cao", reglages.timer.height, 20, 150, 1,
       function (v) { patchSection("timer", { height: v }); }));
     ov.appendChild(g4);
     var g2a = el("div", { class: "tro-qm-grid2" });
     g2a.appendChild(champNumerique("Z Index", reglages.overlay.zIndex, 1, 2147483647, 1,
       function (v) { patchSection("overlay", { zIndex: v }); }));
-    g2a.appendChild(champNumerique("Opacidade", reglages.layout.opacity, .1, 1, .01,
+    g2a.appendChild(champNumerique("Độ mờ", reglages.layout.opacity, .1, 1, .01,
       function (v) { patchSection("layout", { opacity: v }); }));
     ov.appendChild(g2a);
-    ov.appendChild(champBascule("Permitir redimensionar", reglages.overlay.allowResizing,
+    ov.appendChild(champBascule("Cho phép đổi kích thước", reglages.overlay.allowResizing,
       function (v) { patchSection("overlay", { allowResizing: v }); }));
-    ov.appendChild(champBascule("Mouse atravessa enquanto roda", reglages.overlay.passThroughWhileRunning,
+    ov.appendChild(champBascule("Cho chuột xuyên qua khi đang chạy", reglages.overlay.passThroughWhileRunning,
       function (v) { patchSection("overlay", { passThroughWhileRunning: v }); }));
     m.appendChild(ov);
 
     /* Render */
-    var re = sectionMenu("Render");
+    var re = sectionMenu("Hiển thị");
     var g3r = el("div", { class: "tro-qm-grid3" });
-    g3r.appendChild(champSelect("Formato", reglages.timer.digitsFormat,
+    g3r.appendChild(champSelect("Định dạng", reglages.timer.digitsFormat,
       [["1", "1"], ["00:01", "00:01"], ["0:00:01", "0:00:01"], ["00:00:01", "00:00:01"]],
       function (v) { patchSection("timer", { digitsFormat: v }); }));
-    g3r.appendChild(champSelect("Precisão", reglages.timer.accuracy,
+    g3r.appendChild(champSelect("Độ chính xác", reglages.timer.accuracy,
       [["—", ""], [".2", ".2"], [".23", ".23"], [".234", ".234"]],
       function (v) { patchSection("timer", { accuracy: v }); }));
-    g3r.appendChild(champSelect("Fundo", reglages.timer.backgroundGradient,
-      FONDS.map(function (f) { return [f, f]; }),
+    g3r.appendChild(champSelect("Nền", reglages.timer.backgroundGradient,
+      FONDS.map(function (f) {
+        var nhan = { Plain: "Đơn sắc", Vertical: "Chuyển màu dọc",
+          Horizontal: "Chuyển màu ngang", PlainWithDeltaColor: "Đơn sắc theo chênh lệch",
+          VerticalWithDeltaColor: "Chuyển màu dọc theo chênh lệch",
+          HorizontalWithDeltaColor: "Chuyển màu ngang theo chênh lệch" };
+        return [nhan[f] || f, f];
+      }),
       function (v) { patchSection("timer", { backgroundGradient: v }); }));
     re.appendChild(g3r);
     var g2r = el("div", { class: "tro-qm-grid2" });
-    g2r.appendChild(champNumerique("Decimais", reglages.timer.decimalsSize, 10, 50, 1,
+    g2r.appendChild(champNumerique("Cỡ chữ số thập phân", reglages.timer.decimalsSize, 10, 50, 1,
       function (v) { patchSection("timer", { decimalsSize: v }); }));
-    g2r.appendChild(champNumerique("Deslocamento vertical", reglages.layout.verticalNudge, -20, 20, .5,
+    g2r.appendChild(champNumerique("Dịch theo chiều dọc", reglages.layout.verticalNudge, -20, 20, .5,
       function (v) { patchSection("layout", { verticalNudge: v }); }));
     re.appendChild(g2r);
-    re.appendChild(champBascule("Centralizar", reglages.timer.centerTimer,
+    re.appendChild(champBascule("Căn giữa", reglages.timer.centerTimer,
       function (v) { patchSection("timer", { centerTimer: v }); }));
-    re.appendChild(champBascule("Gradiente no texto", reglages.timer.showGradient,
+    re.appendChild(champBascule("Chuyển màu chữ", reglages.timer.showGradient,
       function (v) { patchSection("timer", { showGradient: v }); }));
-    re.appendChild(champBascule("Sobrescrever cor", reglages.timer.overrideSplitColors,
+    re.appendChild(champBascule("Ghi đè màu", reglages.timer.overrideSplitColors,
       function (v) { patchSection("timer", { overrideSplitColors: v }); }));
     m.appendChild(re);
 
     /* Aparência */
-    var ap = sectionMenu("Aparência");
+    var ap = sectionMenu("Giao diện");
     var g3a = el("div", { class: "tro-qm-grid3" });
     var fPolice = el("div", { class: "tro-qm-field" });
-    fPolice.appendChild(el("label", null, "Fonte"));
+    fPolice.appendChild(el("label", null, "Phông chữ"));
     var inPolice = el("input", { type: "text", value: reglages.layout.timerFontFamily });
     inPolice.addEventListener("change", function () {
       patchSection("layout", { timerFontFamily: inPolice.value });
     });
     fPolice.appendChild(inPolice);
     g3a.appendChild(fPolice);
-    g3a.appendChild(champNumerique("Tamanho", reglages.layout.timerFontSize, 12, 120, .25,
+    g3a.appendChild(champNumerique("Cỡ chữ", reglages.layout.timerFontSize, 12, 120, .25,
       function (v) { patchSection("layout", { timerFontSize: v }); }));
-    g3a.appendChild(champSelect("Peso", reglages.layout.timerFontWeight,
+    g3a.appendChild(champSelect("Độ đậm", reglages.layout.timerFontWeight,
       POIDS.map(function (p) { return [p, p]; }),
       function (v) { patchSection("layout", { timerFontWeight: v }); }));
     ap.appendChild(g3a);
-    ap.appendChild(champBascule("Sombras no texto", reglages.layout.dropShadows,
+    ap.appendChild(champBascule("Đổ bóng chữ", reglages.layout.dropShadows,
       function (v) { patchSection("layout", { dropShadows: v }); }));
     var gCouleurs = el("div", { class: "tro-qm-grid3" });
-    gCouleurs.appendChild(champCouleur("Rodando", reglages.layout.aheadGainingTimeColor, reglages.layout.aheadGainingTimeAlpha,
+    gCouleurs.appendChild(champCouleur("Đang chạy", reglages.layout.aheadGainingTimeColor, reglages.layout.aheadGainingTimeAlpha,
       function (v) { patchSection("layout", { aheadGainingTimeColor: v }); },
       function (v) { patchSection("layout", { aheadGainingTimeAlpha: v }); }));
-    gCouleurs.appendChild(champCouleur("Parado", reglages.layout.notRunningColor, reglages.layout.notRunningAlpha,
+    gCouleurs.appendChild(champCouleur("Đã dừng", reglages.layout.notRunningColor, reglages.layout.notRunningAlpha,
       function (v) { patchSection("layout", { notRunningColor: v }); },
       function (v) { patchSection("layout", { notRunningAlpha: v }); }));
-    gCouleurs.appendChild(champCouleur("Pausado", reglages.layout.pausedColor, reglages.layout.pausedAlpha,
+    gCouleurs.appendChild(champCouleur("Đã tạm dừng", reglages.layout.pausedColor, reglages.layout.pausedAlpha,
       function (v) { patchSection("layout", { pausedColor: v }); },
       function (v) { patchSection("layout", { pausedAlpha: v }); }));
-    gCouleurs.appendChild(champCouleur("Finalizado", reglages.layout.personalBestColor, reglages.layout.personalBestAlpha,
+    gCouleurs.appendChild(champCouleur("Đã hoàn thành", reglages.layout.personalBestColor, reglages.layout.personalBestAlpha,
       function (v) { patchSection("layout", { personalBestColor: v }); },
       function (v) { patchSection("layout", { personalBestAlpha: v }); }));
-    gCouleurs.appendChild(champCouleur("Fundo janela", reglages.layout.windowBackgroundColor, reglages.layout.windowBackgroundAlpha,
+    gCouleurs.appendChild(champCouleur("Nền cửa sổ", reglages.layout.windowBackgroundColor, reglages.layout.windowBackgroundAlpha,
       function (v) { patchSection("layout", { windowBackgroundColor: v }); },
       function (v) { patchSection("layout", { windowBackgroundAlpha: v }); }));
-    gCouleurs.appendChild(champCouleur("Sombra", reglages.layout.shadowColor, reglages.layout.shadowAlpha,
+    gCouleurs.appendChild(champCouleur("Bóng", reglages.layout.shadowColor, reglages.layout.shadowAlpha,
       function (v) { patchSection("layout", { shadowColor: v }); },
       function (v) { patchSection("layout", { shadowAlpha: v }); }));
     ap.appendChild(gCouleurs);
     m.appendChild(ap);
 
     /* Atalhos */
-    var at = sectionMenu("Atalhos");
+    var at = sectionMenu("Phím tắt");
     var g2t = el("div", { class: "tro-qm-grid2" });
-    g2t.appendChild(champNumerique("Atraso", reglages.hotkeys.hotkeyDelay, 0, 60, .25,
+    g2t.appendChild(champNumerique("Độ trễ", reglages.hotkeys.hotkeyDelay, 0, 60, .25,
       function (v) { patchSection("hotkeys", { hotkeyDelay: v }); }, " (s)"));
-    g2t.appendChild(champBascule("Prevenir toque duplo", reglages.hotkeys.doubleTapPrevention,
+    g2t.appendChild(champBascule("Chặn nhấn đúp", reglages.hotkeys.doubleTapPrevention,
       function (v) { patchSection("hotkeys", { doubleTapPrevention: v }); }));
     at.appendChild(g2t);
     TOUCHES_DEFS.forEach(function (def) {
       var rangee = el("div", { class: "tro-qm-key-row" + (toucheEcoute === def.id ? " is-listening" : "") });
       rangee.appendChild(el("span", { class: "settings-key-label", style: "font-size:12px;color:#97a0b4" }, def.label));
       var btn = el("button", { class: "tro-qm-btn tro-qm-key-btn", type: "button",
-        "aria-label": "Mapear " + def.label });
-      if (toucheEcoute === def.id) btn.textContent = "Pressione uma tecla...";
+        "aria-label": "Gán phím cho " + def.label });
+      if (toucheEcoute === def.id) btn.textContent = "Nhấn một phím...";
       else {
         var kbd = el("kbd", { class: "tro-qm-kbd" }, libCombinaise(reglages.hotkeys[def.id]));
         btn.appendChild(kbd);
@@ -1349,7 +1355,7 @@
       btn.addEventListener("click", function () { toucheEcoute = def.id; rafraichirMenu(); });
       rangee.appendChild(btn);
       var effacer = el("button", { class: "tro-qm-btn", type: "button",
-        "aria-label": "Limpar " + def.label }, "✕");
+        "aria-label": "Xóa phím cho " + def.label }, "✕");
       effacer.addEventListener("click", function () {
         var p = {}; p[def.id] = null;
         patchSection("hotkeys", p); rafraichirMenu();
@@ -1359,7 +1365,7 @@
     });
     m.appendChild(at);
 
-    m.appendChild(boutonAction("Resetar posição", function () {
+    m.appendChild(boutonAction("Đặt lại vị trí", function () {
       patchSection("overlay", { left: 16, top: 16 });
       fermerMenu();
     }));
@@ -1408,7 +1414,7 @@
   var boutonToggle = document.createElement("button");
   boutonToggle.type = "button";
   boutonToggle.className = "tro-timer-toggle";
-  boutonToggle.setAttribute("aria-label", "Afficher ou masquer le chronomètre");
+  boutonToggle.setAttribute("aria-label", "Hiện hoặc ẩn bộ đếm giờ");
   boutonToggle.textContent = "⏱";
   boutonToggle.addEventListener("click", function () {
     patchSection("overlay", { enabled: !reglages.overlay.enabled });
@@ -1426,8 +1432,8 @@
     boutonToggle.style.display = actif ? "block" : "none";
     boutonToggle.classList.toggle("inactif", !reglages.overlay.enabled);
     boutonToggle.title = reglages.overlay.enabled
-      ? "Chronomètre actif — cliquer pour masquer"
-      : "Chronomètre masqué — cliquer pour afficher";
+      ? "Bộ đếm giờ đang bật — nhấp để ẩn"
+      : "Bộ đếm giờ đang ẩn — nhấp để hiện";
   }
 
   /* ============================ démarrage ============================ */

@@ -1,10 +1,10 @@
-"""Préchauffage : visite chaque carte pour remplir les caches (serveur + SW).
+"""Nạp trước: mở từng bản đồ để điền bộ nhớ đệm (máy chủ + service worker).
 
-Usage : python3 prechauffage.py            (toutes les cartes de raw/slugs_webp.txt)
-        python3 prechauffage.py <slug>...  (cartes précises)
+Cách dùng: python3 prechauffage.py           (mọi bản đồ trong raw/slugs_webp.txt)
+           python3 prechauffage.py <slug>... (bản đồ được chọn)
 
-L'état est sauvegardé dans raw/prechauffe_etat.json : relancer le script reprend
-là où il s'est arrêté. Les captures sont dans raw/prechauffe/<slug>.png.
+Trạng thái được lưu ở raw/prechauffe_etat.json; chạy lại sẽ tiếp tục từ chỗ
+đã dừng. Ảnh chụp nằm trong raw/prechauffe/<slug>.png.
 """
 import json
 import os
@@ -40,7 +40,7 @@ with sync_playwright() as p:
 
     for slug in slugs:
         if fait.get(slug, {}).get("ok"):
-            journal(f"[skip] {slug} déjà fait")
+            journal(f"[bỏ qua] {slug} đã hoàn tất")
             continue
         t0 = time.time()
         entree = {"ok": False, "secondes": 0, "canvas": False, "notes": []}
@@ -53,7 +53,7 @@ with sync_playwright() as p:
                 time.sleep(DELAI_FIN)
                 entree["ok"] = True
             except Exception:
-                entree["notes"].append("pas de canvas dans le délai")
+                entree["notes"].append("không thấy canvas trong thời gian cho phép")
                 time.sleep(10)
         except Exception as e:
             entree["notes"].append(f"goto: {str(e)[:80]}")
@@ -64,7 +64,7 @@ with sync_playwright() as p:
             page.screenshot(path=os.path.join(CAPT, f"{slug}.png"), timeout=15000)
         except Exception:
             pass
-        journal(f"[{'OK' if entree['ok'] else 'KO'}] {slug} en {entree['secondes']}s "
+        journal(f"[{'ĐẠT' if entree['ok'] else 'LỖI'}] {slug} sau {entree['secondes']} giây "
                 f"({len(fait)}/{len(slugs)})")
 
     ctx.close()

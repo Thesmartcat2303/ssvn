@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Training — récupération des maps training du repo GitHub du dev.
+"""Training — lấy bản đồ luyện tập từ repo GitHub của tác giả.
 
-Repo : https://github.com/ybenyedder/Map-training- (builds self-portés,
-page <carte>.html + Build/ + loaders 4399/UnityLoader/poki). Chaque page
-<slug>.html du repo devient /training/<slug>/ sur le miroir, avec :
-  - une copie index.html (le serveur sert les dossiers, pas les .html) ;
-  - le fix « loaderContainer » dans master-loader.js (variable jamais
-    déclarée dans le repo : le script plantait avant de charger le jeu) ;
-  - Build/ et les loaders copiés tels quels.
+Repo: https://github.com/ybenyedder/Map-training- (các bản build tự chứa,
+trang <carte>.html, Build/ và các loader 4399/UnityLoader/poki). Mỗi trang
+<slug>.html trở thành /training/<slug>/ trong bản sao, gồm:
+  - bản sao index.html (máy chủ phục vụ thư mục thay vì tệp .html);
+  - bản sửa « loaderContainer » trong master-loader.js (biến chưa được khai
+    báo trong repo, khiến mã lỗi trước khi trò chơi tải);
+  - Build/ và các loader được sao chép nguyên trạng.
 
-Usage :
-  python3 training_outils.py recuperer   # clone/pull le repo + synchronise
-  python3 training_outils.py inventaire  # état local
+Cách dùng:
+  python3 training_outils.py recuperer   # sao chép/cập nhật repo và đồng bộ
+  python3 training_outils.py inventaire  # xem trạng thái cục bộ
 """
 import os
 import re
@@ -26,8 +26,8 @@ DEST = os.path.join(RACINE, "telechargement", "training")
 
 
 def _url_authentifiee():
-    """Le repo étant privé, on réutilise le PAT déjà configuré dans le remote
-    du dépôt volt-maps local (il ne vit QUE dans .git/config, jamais ici)."""
+    """Repo ở chế độ riêng tư; dùng lại PAT đã cấu hình trong remote của repo
+    volt-maps cục bộ (PAT CHỈ nằm trong .git/config, không nằm trong mã này)."""
     try:
         cfg = subprocess.run(
             ["git", "-C", RACINE, "config", "remote.origin.url"],
@@ -51,7 +51,7 @@ def _recuperer_depot():
 
 
 def _pages():
-    """Pages <slug>.html du repo (une par map training)."""
+    """Các trang <slug>.html trong repo (mỗi bản đồ luyện tập có một trang)."""
     if not os.path.isdir(CLONE):
         return []
     return sorted(f[:-5] for f in os.listdir(CLONE)
@@ -59,14 +59,15 @@ def _pages():
 
 
 def _fix_loader_container(dossier):
-    """Le master-loader.js du repo référence `loaderContainer` sans jamais le
-    déclarer : ReferenceError au chargement, le jeu ne démarre jamais."""
+    """master-loader.js tham chiếu `loaderContainer` nhưng không khai báo biến;
+    gây ReferenceError khi tải và khiến trò chơi không khởi động."""
     p = os.path.join(dossier, "master-loader.js")
     if not os.path.isfile(p):
         return
     src = open(p).read()
     if "var loaderContainer = document.getElementById" in src:
         return
+    # Giữ nguyên đoạn tiếng Anh bên dưới để khớp chính xác với tệp JS nguồn.
     avant = ("// Remove hidden loader subtree to reduce style/layout work "
              "after gameplay begins.\n"
              "    if (loaderContainer.parentNode) loaderContainer"
@@ -79,16 +80,16 @@ def _fix_loader_container(dossier):
              "loaderContainer.parentNode.removeChild(loaderContainer);")
     if avant in src:
         open(p, "w").write(src.replace(avant, apres))
-        print(f"  fix loaderContainer appliqué ({os.path.basename(dossier)})")
+        print(f"  đã sửa loaderContainer ({os.path.basename(dossier)})")
     else:
-        print(f"  ⚠️ motif loaderContainer non trouvé dans master-loader.js")
+        print("  ⚠️ không tìm thấy mẫu loaderContainer trong master-loader.js")
 
 
 def _sync_slug(slug):
     source = CLONE
     dossier = os.path.join(DEST, slug)
     os.makedirs(dossier, exist_ok=True)
-    # tout le repo est le contenu de la map (build + loaders + page)
+    # Toàn bộ repo là nội dung bản đồ (bản build, loader và trang).
     for nom in os.listdir(source):
         if nom == ".git":
             continue
@@ -100,32 +101,32 @@ def _sync_slug(slug):
             shutil.copytree(src, dst)
         else:
             shutil.copy2(src, os.path.join(dossier, nom))
-    # la page du repo devient index.html (le serveur sert les dossiers)
+    # Trang của repo trở thành index.html (máy chủ phục vụ thư mục).
     shutil.copy2(os.path.join(dossier, slug + ".html"),
                  os.path.join(dossier, "index.html"))
     _fix_loader_container(dossier)
-    print(f"  /training/{slug}/ synchronisé")
+    print(f"  đã đồng bộ /training/{slug}/")
 
 
 def recuperer():
     _recuperer_depot()
     pages = _pages()
     if not pages:
-        print("aucune page <carte>.html dans le repo")
+        print("repo không có trang <carte>.html nào")
         return
     for slug in pages:
         _sync_slug(slug)
-    # nettoie les maps locales qui ne sont plus dans le repo
+    # Kiểm tra các bản đồ cục bộ không còn trong repo.
     if os.path.isdir(DEST):
         for nom in os.listdir(DEST):
             if nom not in pages:
-                print(f"  ⚠️ /training/{nom}/ n'est plus dans le repo "
-                      f"(laissé en place)")
+                print(f"  ⚠️ /training/{nom}/ không còn trong repo "
+                      f"(vẫn giữ trên máy)")
 
 
 def inventaire():
     if not os.path.isdir(DEST):
-        print("aucune map training locale")
+        print("chưa có bản đồ luyện tập cục bộ")
         return
     for nom in sorted(os.listdir(DEST)):
         dossier = os.path.join(DEST, nom)
@@ -138,8 +139,8 @@ def inventaire():
                 total += os.path.getsize(os.path.join(racine, f))
         if not os.path.isfile(os.path.join(dossier, "index.html")):
             manques.append("index.html")
-        etat = "OK" if not manques else "manque " + ", ".join(manques)
-        print(f"/training/{nom}/ : {etat} ({total // 1024 // 1024} Mo)")
+        etat = "ĐẦY ĐỦ" if not manques else "thiếu " + ", ".join(manques)
+        print(f"/training/{nom}/: {etat} ({total // 1024 // 1024} MB)")
 
 
 if __name__ == "__main__":

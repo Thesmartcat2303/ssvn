@@ -1,7 +1,7 @@
-"""Mesure FPS + temps de chargement pour chaque carte Reborn préchauffée.
+"""Đo FPS và thời gian tải của từng bản đồ Reborn đã nạp trước.
 
-Usage : python3 mesure_fps.py [<slug>...]
-Résultats : raw/fps_cartes.json (cumulatif) + captures raw/fps/<slug>.png
+Cách dùng: python3 mesure_fps.py [<slug>...]
+Kết quả: raw/fps_cartes.json (cộng dồn) và ảnh raw/fps/<slug>.png
 """
 import json
 import os
@@ -54,7 +54,7 @@ with sync_playwright() as p:
 
     for slug in slugs:
         if resultats.get(slug, {}).get("ok"):
-            journal(f"[skip] {slug}")
+            journal(f"[bỏ qua] {slug}")
             continue
         entree = {"ok": False, "chargement_s": None, "fps_moyen": None,
                   "fps_min": None, "ecart_type": None}
@@ -63,7 +63,7 @@ with sync_playwright() as p:
             page.goto(f"http://localhost:8907/{slug}/reborn/original",
                       wait_until="commit", timeout=30000)
             page.wait_for_selector("canvas", timeout=90000)
-            # attendre la fin du splash (jeu chargé)
+            # Đợi màn mở đầu kết thúc (trò chơi đã tải).
             for _ in range(40):
                 time.sleep(2)
                 fini = page.evaluate(
@@ -72,9 +72,8 @@ with sync_playwright() as p:
                 if fini:
                     break
             entree["chargement_s"] = round(time.time() - t0, 1)
-            # lancer le gameplay (Espace) puis mesurer
-            # le jeu a son propre écran de chargement interne (astuce + LOADING) :
-            # laisser finir, puis lancer le gameplay
+            # Bắt đầu chơi bằng phím Cách rồi đo. Trò chơi có màn tải nội bộ
+            # (mẹo + LOADING); đợi màn này kết thúc trước khi đo.
             time.sleep(12)
             try:
                 page.keyboard.press("Space")
@@ -94,9 +93,9 @@ with sync_playwright() as p:
             entree["erreur"] = str(e)[:120]
         resultats[slug] = entree
         json.dump(resultats, open(RESULTATS, "w"), indent=1)
-        journal(f"[{'OK' if entree['ok'] else 'KO'}] {slug} "
-                f"charge={entree['chargement_s']}s fps={entree['fps_moyen']} "
-                f"(min {entree['fps_min']})")
+        journal(f"[{'ĐẠT' if entree['ok'] else 'LỖI'}] {slug} "
+                f"tải={entree['chargement_s']} giây, fps={entree['fps_moyen']} "
+                f"(tối thiểu {entree['fps_min']})")
 
     ctx.close()
 
