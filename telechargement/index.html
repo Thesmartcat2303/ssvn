@@ -696,6 +696,19 @@
   var cartes = null;          // maps.json
   var instanceUnity = null;   // instance Unity en cours
   var surfvtDisponible = new Set();
+  var surfvtIcones = {
+    bangkok: "tavv/bangkok.webp", barcelona: "barcelona.webp", beijing: "beijing.webp",
+    berlin: "berlin-new.webp", "buenos-aires": "buenos-aires.webp", cairo: "cairo.webp",
+    havana: "havana.webp", "hong-kong": "tavv/hongkong.webp", houston: "houston.png",
+    iceland: "tavv/iceland.jpg", london: "london.webp", mexico: "tavv/mexico.webp",
+    miami: "miami.webp", monaco: "tavv/monaco.webp", moscow: "tavv/moscow.webp",
+    "new-orleans": "new-orleans.webp", "new-york": "tavv/newyork.jpg",
+    paris: "tavv/paris.webp", rio: "tavv/rio.webp",
+    "saint-petersburg": "tavv/saintpetersburg.webp",
+    "san-francisco": "san-francisco.png", tokyo: "tavv/tokyo.webp",
+    venice: "venice-new.png", "venice-normal": "venice-new.png",
+    "winter-holiday": "tavv/winterholiday.webp", zurich: "zurich.png"
+  };
 
   /* ——— favoris (localStorage, aucune donnée envoyée) ——— */
   var CLE_FAVS = "voltmaps_favoris";
@@ -853,7 +866,8 @@
       var img = document.createElement("img");
       img.alt = nomAffiche(slug);
       img.loading = "lazy";
-      img.src = "/game-assets/thumbnails/reborn/reborn_" + slug + ".webp";
+      img.src = surfvtIcones[slug] ? "/map-icons/" + surfvtIcones[slug] :
+        "/game-assets/thumbnails/reborn/reborn_" + slug + ".webp";
       img.onload = function () { img.classList.add("charge"); };
       img.onerror = function () { img.remove(); };
       vignette.appendChild(img);
