@@ -1,4 +1,4 @@
-# Volt Maps — bản sao ngoại tuyến của trình chơi WebGL Reborn
+# Volt Maps — thư viện bản đồ với trình chơi SurfVT14
 
 [Bản gốc](README.md)
 
@@ -8,7 +8,34 @@ Mở `/vi/` để bật giao diện tiếng Việt, hoặc dùng ô **Ngôn ng�
 
 Việc chọn tiếng Việt dịch giao diện của bản sao cục bộ; chữ nằm trong bản build Unity và các bundle gốc của trò chơi cần được xử lý riêng khi có tệp build.
 
-Bản sao **mã nguồn mở**, **chạy hoàn toàn trên máy**, **không thu thập dữ liệu**: 80 bản đồ Subway Surfers « Enhanced » chạy mà không cần kết nối mạng. Ủng hộ dự án: [paypal.me/AdamMezerai](https://paypal.me/AdamMezerai).
+Repo này giữ giao diện thư viện Volt Maps và mở các trang WebGL SurfVT14 khi có bản build trên máy. GitHub chỉ chứa mã giao diện và máy chủ; **không chứa tệp game**. Lựa chọn tiếng Việt áp dụng cho thư viện, còn chữ nằm trong Unity vẫn thuộc bản build gốc.
+
+## Chạy với bản build SurfVT14 do bạn cung cấp
+
+Chuẩn bị thư mục `public` có các thư mục `maps/` và `maps-shared/` từ bản build bạn có quyền sử dụng. Chỉ định đường dẫn tuyệt đối rồi chạy:
+
+```bash
+SURFVT_PUBLIC=/duong/dan/den/public python3 serve_localhost.py 8907
+```
+
+Mở `http://localhost:8907/`. Thư viện liệt kê 26 bản đồ và Subway Crackers; nút chơi chỉ bật khi máy chủ tìm thấy trang, loader, manifest và các tệp WebGL cốt lõi của bản đồ. Các đường dẫn trò chơi là `/maps/<ten-ban-do>/`. Khi chưa có thư mục build, trang vẫn hiện danh sách nhưng báo rõ rằng game chưa được cài. Bạn không cần chạy `installe.py` để dùng SurfVT14.
+
+Nếu muốn tạo một thư mục chạy độc lập từ bản build đã có trên máy:
+
+```bash
+python3 build_surfvt14.py /duong/dan/den/public --check
+python3 build_surfvt14.py /duong/dan/den/public --output ./voltmaps-surfvt14
+cd voltmaps-surfvt14
+SURFVT_PUBLIC="$PWD/surfvt-public" python3 serve_localhost.py 8907
+```
+
+Lệnh build chỉ kiểm tra và đóng gói các tệp trên máy, không tải nội dung từ mạng hoặc biên dịch lại Unity. Nếu thiếu tệp game, lệnh sẽ dừng trước khi tạo gói. Việc tìm thấy các tệp cốt lõi chưa thay thế cho thử chơi một màn bằng trình duyệt.
+
+Không đưa tệp game hoặc các khóa riêng lên repo công khai. Trước khi phát hành website có nội dung game, hãy bảo đảm bạn có quyền phân phối nội dung đó.
+
+## Ghi chú về bản Enhanced trước đây
+
+Các mục bên dưới mô tả quy trình Reborn/Enhanced gốc và chỉ còn để tham khảo; chúng không cần cho tích hợp SurfVT14 hiện tại.
 
 ## Cài đặt
 

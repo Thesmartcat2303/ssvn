@@ -14,6 +14,8 @@ Cách dùng:
   ONLINE=1 python3 serve_localhost.py      # cho phép dùng mạng dự phòng
 """
 import mimetypes
+import glob
+import json
 import os
 import re
 import sys
@@ -23,9 +25,12 @@ from urllib.parse import urlsplit, unquote, quote
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "telechargement")
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 ORIGINE = "https://tavvkkj.xyz"
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8907
+PORT = 8907
 HOST = os.environ.get("HOST", "127.0.0.1")   # HOST=0.0.0.0 để dùng LAN / đường hầm
 OFFLINE = os.environ.get("ONLINE") != "1"   # mặc định ngoại tuyến
+SURFVT_PUBLIC = os.environ.get("SURFVT_PUBLIC")
+SURFVT_PUBLIC = os.path.realpath(SURFVT_PUBLIC) if SURFVT_PUBLIC else None
+SURFVT_DIRS = ("maps", "maps-shared", "map-icons", "moggers", "imported-builds", "downloads")
 
 TYPE_SUP = {".webp": "image/webp", ".js": "text/javascript", ".css": "text/css",
             ".html": "text/html; charset=utf-8", ".json": "application/json",
@@ -37,6 +42,48 @@ def _fichier_existant(chemin_relatif):
     if not (p == RACINE or p.startswith(RACINE + os.sep)):
         return None
     return p if os.path.isfile(p) else None
+
+def _fichier_surfvt(chemin_relatif):
+    """Chỉ phục vụ các thư mục web từ bản build do người dùng cung cấp."""
+    if not SURFVT_PUBLIC or not os.path.isdir(SURFVT_PUBLIC):
+        return None
+    rel = chemin_relatif.lstrip("/")
+    if rel.split("/", 1)[0] not in SURFVT_DIRS:
+        return None
+    p = os.path.realpath(os.path.join(SURFVT_PUBLIC, rel))
+    if not p.startswith(SURFVT_PUBLIC + os.sep):
+        return None
+    return p if os.path.isfile(p) else None
+
+def _surfvt_san_sang(ten):
+    """Kiểm tra các tệp cốt lõi trước khi bật nút chơi."""
+    if not SURFVT_PUBLIC or not os.path.isdir(SURFVT_PUBLIC):
+        return False
+    base = os.path.join(SURFVT_PUBLIC, "maps", ten)
+    if not os.path.isfile(os.path.join(base, "index.html")):
+        return False
+    if ten == "subwaycrackers":
+        return all(os.path.isfile(os.path.join(base, "Build", "SubwayCracker." + ext))
+                   for ext in ("loader.js", "framework.js", "wasm", "data"))
+    if not os.path.isfile(os.path.join(base, "UnityLoader.2019.2.js")):
+        return False
+    for manifest in glob.glob(os.path.join(base, "build", "*", "*.json")):
+        try:
+            with open(manifest, encoding="utf-8") as f:
+                cfg = json.load(f)
+            targets = [cfg[k] for k in ("dataUrl", "wasmCodeUrl", "wasmFrameworkUrl")]
+            for url in targets:
+                if not isinstance(url, str) or "://" in url:
+                    raise ValueError("URL bên ngoài")
+                path = url.split("?", 1)[0].split("#", 1)[0]
+                rel = path.lstrip("/") if path.startswith("/") else os.path.relpath(
+                    os.path.join(os.path.dirname(manifest), path), SURFVT_PUBLIC)
+                if not _fichier_surfvt(rel):
+                    raise FileNotFoundError(rel)
+            return True
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return False
 
 class Gestionnaire(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -71,7 +118,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         variantes = [chemin_net] + ["/" + "/".join(segs[i:]) for i in range(1, min(4, len(segs)))]
         for base in variantes:
             for c in (base, base.rstrip("/") + ".html", base.rstrip("/") + "/index.html"):
-                p = _fichier_existant(c)
+                p = _fichier_existant(c) or _fichier_surfvt(c)
                 if p:
                     return p
         return None
@@ -90,11 +137,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if chemin.endswith(".html") or chemin.endswith(".json"):
                 return "no-cache"
             return "public, max-age=2592000, immutable"
+        if SURFVT_PUBLIC and chemin.startswith(SURFVT_PUBLIC + os.sep):
+            return "no-cache" if chemin.endswith((".html", ".json")) else "public, max-age=86400"
         return "no-cache"                             # HTML, API, JSON
 
     def _servir_fichier(self, chemin, code=200):
-        with open(chemin, "rb") as f:
-            corps = f.read()
+        kich_thuoc = os.path.getsize(chemin)
         ext = os.path.splitext(chemin)[1].lower()
         ctype = TYPE_SUP.get(ext) or mimetypes.guess_type(chemin)[0] or "application/octet-stream"
         # Trong bản sao này, quy trình chuẩn bị đã giải nén tệp ".br" ngay tại
@@ -117,14 +165,19 @@ class Gestionnaire(BaseHTTPRequestHandler):
             self.send_header("Content-Type", ctype)
             if encodage:
                 self.send_header("Content-Encoding", encodage)
-            self.send_header("Content-Length", str(len(corps)))
+            self.send_header("Content-Length", str(kich_thuoc))
             self.send_header("Cache-Control", self._cache_control(chemin))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self._cors()
             self.end_headers()
             if self.command != "HEAD":
-                self.wfile.write(corps)
+                with open(chemin, "rb") as f:
+                    while True:
+                        khoi = f.read(1024 * 1024)
+                        if not khoi:
+                            break
+                        self.wfile.write(khoi)
         except (BrokenPipeError, ConnectionResetError):
             pass
 
@@ -328,6 +381,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
         chemin = unquote(partie.path)
         if self._chemin_sure(chemin) is None:
             return self._repondre(400, "text/plain; charset=utf-8", "400 đường dẫn không hợp lệ".encode("utf-8"))
+        if chemin == "/surfvt-status.json":
+            catalogue = _fichier_existant("maps.json")
+            with open(catalogue, encoding="utf-8") as f:
+                cartes = json.load(f)
+            dispo = [slug for slug, info in cartes.items() if _surfvt_san_sang(info["surfvt"])]
+            return self._repondre(200, "application/json", json.dumps({"available": dispo}).encode("utf-8"))
         # Với tuyến trò chơi (<carte>/reborn/<mode>), luôn trả vỏ SPA cục bộ
         # TRƯỚC khi tìm tệp (nếu không, /x/reborn/enhanced có thể trỏ tới
         # enhanced.html — trang chuyển hướng — rồi tải lại thư viện bản đồ).
@@ -337,7 +396,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self._servir_fichier(coquille)
         cible = self._chemin_local(chemin)
         if cible:
-            if chemin.endswith(".html") and not chemin.startswith("/assets/"):
+            if (chemin.endswith(".html") and not chemin.startswith("/assets/")
+                    and chemin.split("/", 2)[1] not in SURFVT_DIRS):
                 return self._rediriger(chemin[:-5] or "/")
             return self._servir_fichier(cible)
         # Tên tệp có chứa nguyên văn "?v=3" (favicon, v.v.).
@@ -350,6 +410,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
             coquille = _fichier_existant("index.html")
             if coquille:
                 return self._servir_fichier(coquille)
+        if chemin.split("/", 2)[1] in SURFVT_DIRS:
+            return self._repondre(404, "text/plain; charset=utf-8", b"Build SurfVT14 chua duoc cai")
         return self._proxy()
 
     def do_HEAD(self):
@@ -390,4 +452,5 @@ class Gestionnaire(BaseHTTPRequestHandler):
             pass
 
 if __name__ == "__main__":
-    ThreadingHTTPServer((HOST, PORT), Gestionnaire).serve_forever()
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    ThreadingHTTPServer((HOST, port), Gestionnaire).serve_forever()
