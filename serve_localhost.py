@@ -25,7 +25,7 @@ from urllib.parse import urlsplit, unquote, quote
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "telechargement")
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 ORIGINE = "https://tavvkkj.xyz"
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8907
+PORT = 8907
 HOST = os.environ.get("HOST", "127.0.0.1")   # HOST=0.0.0.0 để dùng LAN / đường hầm
 OFFLINE = os.environ.get("ONLINE") != "1"   # mặc định ngoại tuyến
 SURFVT_PUBLIC = os.environ.get("SURFVT_PUBLIC")
@@ -452,4 +452,5 @@ class Gestionnaire(BaseHTTPRequestHandler):
             pass
 
 if __name__ == "__main__":
-    ThreadingHTTPServer((HOST, PORT), Gestionnaire).serve_forever()
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    ThreadingHTTPServer((HOST, port), Gestionnaire).serve_forever()
