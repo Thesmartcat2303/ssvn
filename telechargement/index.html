@@ -3,11 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Volt Maps · offline mirror</title>
-<meta name="description" content="Volt Maps — open source mirror of the Reborn WebGL player. 100% local, no data collected.">
+<title>Volt Maps · SurfVT14 maps</title>
+<meta name="description" content="Volt Maps gallery for locally supplied SurfVT14 game builds.">
   <link rel="icon" href="/favicon.webp?v=4">
   <script src="/langue.js?v=1"></script>
-  <script src="/tro-timer.js?v=3" defer></script>
 <style>
   /* ——— Volt Maps · thème « cartouche arcade » — fond encre, accent ambre, typographie pressée ——— */
   :root {
@@ -387,18 +386,7 @@
     }
   })();
 
-  /* ---------- garde-fou contexte sécurisé ----------
-     Accédé par IP LAN (http://192.168.x.x), le moteur refuse de démarrer
-     (« Insecure connection not allowed » : crypto.subtle/Cache API absents)
-     et le service worker de déchiffrement ne peut pas s'enregistrer :
-     on bascule sur le tunnel HTTPS du miroir. */
-  (function () {
-    if (location.protocol === "http:"
-        && !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) {
-      location.replace("https://nocoin.webtvmedia.net"
-        + location.pathname + location.search + location.hash);
-    }
-  })();
+  /* SurfVT14 dùng các trang WebGL riêng; không chuyển sang tunnel của tác giả gốc. */
 
   /* ---------- invite « cliquer pour démarrer » ----------
      Le player installe le contenu (« moteur prêt », écran de chargement parti)
@@ -444,28 +432,17 @@
     else armer();
   })();
 
-  /* ---------- service worker « tro » (clés de contenu + cache des cartes) ----------
-     On purge uniquement les service workers étrangers (anciens patchs), puis on
-     enregistre /sw.js : il détient la clé de déchiffrement du contenu protégé et
-     sert les bundles depuis son cache. Ne PAS vider Cache Storage ici ! */
+  /* Gỡ service worker của bản Enhanced cũ để nó không chặn tệp SurfVT14. */
   var pretSW = Promise.resolve(null);
   var swActif = null;
-  if (navigator.serviceWorker && navigator.serviceWorker.register) {
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
     pretSW = navigator.serviceWorker.getRegistrations().then(function (rs) {
-      var etrangers = rs.filter(function (r) {
+      return Promise.all(rs.filter(function (r) {
         var u = (r.active && r.active.scriptURL) || "";
-        return u.indexOf("/sw.js") === -1;
-      }).map(function (r) { return r.unregister(); });
-      return Promise.all(etrangers);
-    }).then(function () {
-      return navigator.serviceWorker.register("/sw.js", { scope: "/" });
-    }).then(function () {
-      return navigator.serviceWorker.ready;
-    }).then(function (reg) {
-      swActif = reg.active || navigator.serviceWorker.controller;
-      return swActif;
+        return u.indexOf("/sw.js") !== -1;
+      }).map(function (r) { return r.unregister(); }));
     }).catch(function (e) {
-      console.log("[launch] service worker indisponible : " + e);
+      console.log("[SurfVT14] Không thể gỡ service worker cũ: " + e);
       return null;
     });
   }
@@ -549,6 +526,7 @@
         <span><kbd>esc</kbd> quit a run</span>
       </div>
     </div>
+    <p id="surfvt-trang-thai" role="status">Checking local builds…</p>
     <div id="filtres"></div>
     <div id="grille"></div>
     <div id="vide" hidden>No map matches your search.</div>
@@ -558,11 +536,8 @@
     <div class="cols">
       <div>
         <h3>Open source project</h3>
-        <p>Volt Maps is a community mirror of the Reborn WebGL player.
-           No account, no trackers, no data collected: everything runs on your
-           machine, fully offline.</p>
-        <p>Maps come from the official game content and remain the property
-           of their respective owners.</p>
+        <p>Volt Maps gallery with locally supplied SurfVT14 WebGL builds.</p>
+        <p>Game content belongs to its respective owners.</p>
       </div>
       <div>
         <h3>Support</h3>
@@ -572,9 +547,8 @@
       </div>
       <div>
         <h3>Technical</h3>
-        <p>Player <code>reborn-shared-enhanced-local</code> · decryption service
-           worker · persistent disk cache · locally signed activation.</p>
-        <p>Playable modes: <b>Enhanced</b> (unified build) and <b>Training</b>.</p>
+        <p>Player <code>SurfVT14</code> · locally supplied WebGL build files.</p>
+        <p>Available maps depend on the installed build files.</p>
       </div>
     </div>
     <div class="bas">
@@ -587,13 +561,14 @@
 <div id="modale" hidden>
   <div class="feuille">
     <h3 id="modale-nom">Carte</h3>
-    <p class="sous">Pick the version to launch — each mode has its own URL.</p>
+    <p class="sous">Open the local SurfVT14 build for this map.</p>
     <a class="choix" id="choix-enhanced" href="#">
-      <span class="ico">E+</span>
-      <span><span class="t">Enhanced</span>
-      <div class="d">The enhanced edition — the full game, just like the original site.</div></span>
+      <span class="ico">▶</span>
+      <span><span class="t">Play SurfVT14</span>
+      <div class="d">Launch this map in a separate game page.</div></span>
     </a>
-    <a class="choix" id="choix-training" href="#">
+    <p id="surfvt-thieu" class="sous" hidden>Game files not installed for this map.</p>
+    <a class="choix" id="choix-training" href="#" hidden>
       <span class="ico">T</span>
       <span><span class="t">Training</span>
       <div class="d">Training mode: learn the tracks and tricks.</div></span>
@@ -720,6 +695,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var cartes = null;          // maps.json
   var instanceUnity = null;   // instance Unity en cours
+  var surfvtDisponible = new Set();
 
   /* ——— favoris (localStorage, aucune donnée envoyée) ——— */
   var CLE_FAVS = "voltmaps_favoris";
@@ -814,15 +790,29 @@
   function ouvrirModale(slug) {
     slugModale = slug;
     $("modale-nom").textContent = nomAffiche(slug);
-    $("choix-enhanced").href = "/" + slug + "/reborn/enhanced";
-    $("choix-training").href = TRAINING_MAPS[slug] ? "/training/" + TRAINING_MAPS[slug] + "/" : "/" + slug + "/reborn/training";
-    var pogo = urlPogo(slug);
-    $("choix-pogo").hidden = !pogo;
-    if (pogo) $("choix-pogo").href = pogo;
+    var choix = $("choix-enhanced");
+    var disponible = surfvtDisponible.has(slug);
+    if (disponible) choix.href = "/maps/" + cartes[slug].surfvt + "/";
+    else choix.removeAttribute("href");
+    choix.classList.toggle("indisponible", !disponible);
+    choix.setAttribute("aria-disabled", String(!disponible));
+    choix.tabIndex = disponible ? 0 : -1;
+    $("surfvt-thieu").hidden = disponible;
+    $("choix-training").hidden = true;
+    $("choix-pogo").hidden = true;
     $("modale").hidden = false;
   }
   $("modale-fermer").addEventListener("click", function () {
     $("modale").hidden = true;
+  });
+  $("choix-enhanced").addEventListener("click", function (e) {
+    if (!this.href || this.getAttribute("aria-disabled") === "true") {
+      e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    var url = this.href;
+    pretSW.then(function () { location.assign(url); });
   });
   $("modale").addEventListener("click", function (e) {
     if (e.target === this) this.hidden = true;
@@ -871,7 +861,7 @@
       vignette.insertAdjacentHTML("beforeend",
         '<div class="scrim"></div>' +
         '<div class="nom">' + nomAffiche(slug) +
-        (CARTES_POGO[slug] ? '<span class="region badge-pogo">POGO</span>' : "") +
+        (surfvtDisponible.has(slug) ? '<span class="region badge-pogo">SURFVT14</span>' : "") +
         (meta && meta.r ? '<span class="region">' + meta.r + "</span>" : "") +
         (meta && meta.v ? '<span class="version">v' + meta.v + "</span>" : "") +
         "</div>");
@@ -986,6 +976,14 @@
 
   function lancerCarte(slug, mode) {
     mode = mode || "enhanced";
+    if (cartes[slug] && cartes[slug].surfvt) {
+      if (surfvtDisponible.has(slug)) {
+        pretSW.then(function () { location.assign("/maps/" + cartes[slug].surfvt + "/"); });
+      } else {
+        ouvrirModale(slug);
+      }
+      return;
+    }
     if (mode === "training" && TRAINING_MAPS[slug]) {
       location.href = "/training/" + TRAINING_MAPS[slug] + "/";
       return;
@@ -1390,7 +1388,16 @@
     return r.json();
   }).then(function (donnees) {
     cartes = donnees;
-
+    return fetch("/surfvt-status.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).catch(function () { return { available: [] }; });
+  }).then(function (trangThai) {
+    surfvtDisponible = new Set((trangThai.available || []).filter(function (s) { return !!cartes[s]; }));
+    $("surfvt-trang-thai").textContent = surfvtDisponible.size
+      ? surfvtDisponible.size + " / " + Object.keys(cartes).length +
+        (window.voltLang.code === "vi" ? " bộ tệp đã tìm thấy" : " builds found")
+      : window.voltLang.t("No game files installed. Add your SurfVT14 public folder to play.");
     construireGrille();
 
     var cible = modeDepuisHash();
@@ -1398,10 +1405,6 @@
       cible = routeDepuisChemin();
       if (cible) history.replaceState(null, "",
         "/" + cible.slug + "/reborn/" + cible.mode);
-    }
-    if (cible && cible.mode === "pogo") {
-      var pogo = urlPogo(cible.slug);
-      if (pogo) { location.replace(pogo); return; }
     }
     if (cible) lancerCarte(cible.slug, cible.mode);
   }).catch(function (e) {
