@@ -6,6 +6,27 @@
   try { if (localStorage.getItem(KHOA) === "vi") ngonNgu = "vi"; } catch (e) {}
 
   var banDich = {
+    "Volt Maps · SurfVT14 maps": "Volt Maps · bản đồ SurfVT14",
+    "Volt Maps gallery for locally supplied SurfVT14 game builds.":
+      "Thư viện Volt Maps dùng các bản build SurfVT14 do bạn cung cấp trên máy.",
+    "Checking local builds…": "Đang kiểm tra bản build trên máy…",
+    "No game files installed. Add your SurfVT14 public folder to play.":
+      "Chưa có tệp trò chơi. Hãy thêm thư mục public của SurfVT14 để chơi.",
+    "Volt Maps gallery with locally supplied SurfVT14 WebGL builds.":
+      "Thư viện Volt Maps với các bản build WebGL SurfVT14 được cung cấp trên máy.",
+    "Game content belongs to its respective owners.":
+      "Nội dung trò chơi thuộc về các chủ sở hữu tương ứng.",
+    "· locally supplied WebGL build files.":
+      "· các tệp build WebGL được cung cấp trên máy.",
+    "Available maps depend on the installed build files.":
+      "Bản đồ có thể chơi phụ thuộc vào các tệp build đã cài.",
+    "Open the local SurfVT14 build for this map.":
+      "Mở bản build SurfVT14 trên máy cho bản đồ này.",
+    "Play SurfVT14": "Chơi SurfVT14",
+    "Launch this map in a separate game page.":
+      "Mở bản đồ trên trang chơi riêng.",
+    "Game files not installed for this map.":
+      "Chưa cài tệp trò chơi cho bản đồ này.",
     "Volt Maps · offline mirror": "Volt Maps · bản sao ngoại tuyến",
     "Volt Maps — open source mirror of the Reborn WebGL player. 100% local, no data collected.":
       "Volt Maps — bản sao mã nguồn mở của Reborn WebGL. Chạy trên máy, không thu thập dữ liệu.",
