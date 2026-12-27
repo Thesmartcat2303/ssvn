@@ -1,5 +1,13 @@
 # Volt Maps — bản sao ngoại tuyến của trình chơi WebGL Reborn
 
+[Bản gốc](README.md)
+
+## Chọn ngôn ngữ
+
+Mở `/vi/` để bật giao diện tiếng Việt, hoặc dùng ô **Ngôn ngữ / Language** trong thư viện bản đồ và trang Pogo để chuyển giữa **Tiếng Việt** và **Ngôn ngữ gốc**. Lựa chọn được lưu trên trình duyệt và áp dụng lại khi mở trang. Các trang giới thiệu và hướng dẫn tiếng Việt có tại `/vi/about`, `/vi/faq` và `/vi/transparency`.
+
+Việc chọn tiếng Việt dịch giao diện của bản sao cục bộ; chữ nằm trong bản build Unity và các bundle gốc của trò chơi cần được xử lý riêng khi có tệp build.
+
 Bản sao **mã nguồn mở**, **chạy hoàn toàn trên máy**, **không thu thập dữ liệu**: 80 bản đồ Subway Surfers « Enhanced » chạy mà không cần kết nối mạng. Ủng hộ dự án: [paypal.me/AdamMezerai](https://paypal.me/AdamMezerai).
 
 ## Cài đặt

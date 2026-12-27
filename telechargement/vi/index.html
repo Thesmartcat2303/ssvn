@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volt Maps — Tiếng Việt</title>
+  <script>
+    if (location.hostname === "127.0.0.1") {
+      location.replace("http://localhost:" + location.port + "/vi/");
+    } else {
+      try { localStorage.setItem("voltmaps_ngon_ngu", "vi"); } catch (e) {}
+      location.replace("/");
+    }
+  </script>
+</head>
+<body>
+  <p>Đang mở giao diện tiếng Việt… <a href="/">Tiếp tục vào thư viện bản đồ</a></p>
+</body>
+</html>

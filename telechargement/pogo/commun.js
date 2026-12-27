@@ -36,13 +36,13 @@
      pont est déjà enregistré on prévient le build (« ready »), sinon on marque
      pokiReady pour que initPokiBridge le fasse à l'enregistrement. */
   window.showUnitywebNoSupport = window.showUnitywebNoSupport ||
-    function () { console.warn("Không thể tải hoặc chạy Unity trên trình duyệt"); };
+    function () { console.warn("Unity web support/load failed"); };
   window.showUnitywebNoSupport = (function (native) {
     return function () {
       try { native.apply(this, arguments); } catch (e) {}
       window.pogoMontrerReparation(
-        "Không thể tải trò chơi (có thể bộ nhớ đệm trình duyệt bị lỗi). " +
-        "Nhấp « Sửa lỗi và tải lại » để xóa dữ liệu cục bộ rồi tải lại.");
+        "Le chargement du moteur a échoué (cache du navigateur ?). " +
+        "Clique sur « Réparer » pour effacer les données et recharger.");
     };
   })(window.showUnitywebNoSupport);
   window.initPokiBridge = function (objet) {
@@ -242,12 +242,12 @@
   }
 
   function nomTouche(code) {
-    if (code === 'space') return 'Phím cách';
-    if (code === 'arrowup') return 'Mũi tên lên';
-    if (code === 'arrowdown') return 'Mũi tên xuống';
-    if (code === 'arrowleft') return 'Mũi tên trái';
-    if (code === 'arrowright') return 'Mũi tên phải';
-    if (code === 'enter') return 'Enter';
+    if (code === 'space') return 'Espace';
+    if (code === 'arrowup') return 'Flèche haut';
+    if (code === 'arrowdown') return 'Flèche bas';
+    if (code === 'arrowleft') return 'Flèche gauche';
+    if (code === 'arrowright') return 'Flèche droite';
+    if (code === 'enter') return 'Entrée';
     return code.length === 1 ? code.toUpperCase() : code;
   }
 
@@ -285,8 +285,8 @@
     var chip = document.createElement('button');
     chip.id = 'pogo-touche';
     chip.type = 'button';
-    chip.setAttribute('aria-label', 'Đổi phím điều khiển Pogo');
-    chip.title = 'Nhấp rồi nhấn phím muốn dùng cho Pogo';
+    chip.setAttribute('aria-label', 'Changer la touche du pogo');
+    chip.title = 'Cliquer puis appuyer sur la touche voulue pour le pogo';
     chip.style.cssText =
       'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);' +
       'z-index:9999;background:rgba(10,12,17,.72);color:#ffb020;' +
@@ -302,7 +302,7 @@
       chip.blur();
       document.getElementById('pogo-touche-valeur').textContent = '…';
     });
-    chip.innerHTML = 'Pogo : <b id="pogo-touche-valeur"></b> &nbsp;·&nbsp; nhấp để đổi phím';
+    chip.innerHTML = 'Pogo : <b id="pogo-touche-valeur"></b> &nbsp;·&nbsp; cliquer pour changer';
     document.body.appendChild(chip);
     majEtiquette();
 
@@ -313,14 +313,14 @@
       var bouton = document.createElement('button');
       bouton.id = 'pogo-reparer';
       bouton.type = 'button';
-      bouton.textContent = 'Sửa lỗi và tải lại';
+      bouton.textContent = 'Réparer et recharger';
       bouton.style.cssText =
         'display:none;margin:14px auto 0;padding:10px 22px;font:600 14px/1.4 ' +
         '"Segoe UI",system-ui,sans-serif;color:#0a0c11;background:#ffb020;' +
         'border:0;border-radius:8px;cursor:pointer;';
       bouton.addEventListener('click', function () {
         bouton.disabled = true;
-        bouton.textContent = 'Đang sửa lỗi…';
+        bouton.textContent = 'Réparation…';
         if (typeof window.pogoReparer === 'function') window.pogoReparer();
       });
       surcouche.appendChild(bouton);
@@ -339,7 +339,7 @@
     erreur: function (detail) {
       var surcouche = document.getElementById('pogo-erreur');
       var msg = document.getElementById('pogo-erreur-msg');
-      if (msg) msg.textContent = String(detail || 'Không thể tải trò chơi.');
+      if (msg) msg.textContent = String(detail || 'Échec du chargement.');
       if (surcouche) {
         surcouche.classList.add('visible');
         var bouton = document.getElementById('pogo-reparer');
@@ -400,16 +400,16 @@
     var texte = String((ev && ev.message) || '');
     if (/null function|RuntimeError|RangeError|abort|out of memory/i.test(texte)) {
       window.pogoMontrerReparation(
-        "Trò chơi đã gặp lỗi (có thể dữ liệu trình duyệt bị hỏng). " +
-        "Nhấp « Sửa lỗi và tải lại » để xóa dữ liệu đó rồi tải lại.");
+        "Le jeu a planté (données du navigateur peut-être corrompues). " +
+        "Clique sur « Réparer » pour les effacer et recharger.");
     }
   });
   window.addEventListener('unhandledrejection', function (ev) {
     var texte = String((ev && ev.reason && (ev.reason.message || ev.reason)) || '');
     if (/null function|RuntimeError|RangeError|abort|out of memory/i.test(texte)) {
       window.pogoMontrerReparation(
-        "Trò chơi đã gặp lỗi (có thể dữ liệu trình duyệt bị hỏng). " +
-        "Nhấp « Sửa lỗi và tải lại » để xóa dữ liệu đó rồi tải lại.");
+        "Le jeu a planté (données du navigateur peut-être corrompues). " +
+        "Clique sur « Réparer » pour les effacer et recharger.");
     }
   });
 
@@ -418,8 +418,8 @@
     window.__pogoProgres = 0;
     return setTimeout(function () {
       if (window.__pogoProgres < 0.95) {
-        window.pogoUI.erreur('Tải quá lâu mà chưa xong (máy chủ cục bộ ' +
-          'đã chạy chưa? Bản build có đủ tệp không?). Hãy thử lại hoặc tải lại trang.');
+        window.pogoUI.erreur('Le chargement n\u2019aboutit pas (serveur local ' +
+          'lancé ? build incomplet ?). Réessaie, ou recharge la page.');
       }
     }, 180000);
   };

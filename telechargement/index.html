@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Volt Maps · bản sao ngoại tuyến</title>
-<meta name="description" content="Volt Maps — bản sao mã nguồn mở của trình chơi Reborn WebGL. Hoạt động hoàn toàn trên máy, không thu thập dữ liệu.">
+<title>Volt Maps · offline mirror</title>
+<meta name="description" content="Volt Maps — open source mirror of the Reborn WebGL player. 100% local, no data collected.">
   <link rel="icon" href="/favicon.webp?v=4">
+  <script src="/langue.js?v=1"></script>
   <script src="/tro-timer.js?v=3" defer></script>
 <style>
   /* ——— Volt Maps · thème « cartouche arcade » — fond encre, accent ambre, typographie pressée ——— */
@@ -535,49 +536,49 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>
       </svg>
-      <input id="recherche" type="search" placeholder="Tìm bản đồ…" autocomplete="off">
+      <input id="recherche" type="search" placeholder="search a map…" autocomplete="off">
     </div>
     <span id="compteur" style="display:none"></span>
   </header>
 
   <main>
     <div class="tete-grille">
-      <h2>Thư viện <em>— tất cả bản đồ</em></h2>
+      <h2>Library <em>— all maps</em></h2>
       <div class="aide">
-        <span><kbd>/</kbd> tìm kiếm</span>
-        <span><kbd>Esc</kbd> thoát màn chơi</span>
+        <span><kbd>/</kbd> search</span>
+        <span><kbd>esc</kbd> quit a run</span>
       </div>
     </div>
     <div id="filtres"></div>
     <div id="grille"></div>
-    <div id="vide" hidden>Không tìm thấy bản đồ phù hợp.</div>
+    <div id="vide" hidden>No map matches your search.</div>
   </main>
 
   <footer>
     <div class="cols">
       <div>
-        <h3>Dự án mã nguồn mở</h3>
-        <p>Volt Maps là bản sao do cộng đồng duy trì cho trình chơi Reborn WebGL.
-           Không cần tài khoản, không theo dõi hay thu thập dữ liệu:
-           mọi thứ chạy trên máy của bạn, hoàn toàn ngoại tuyến.</p>
-        <p>Các bản đồ lấy từ nội dung trò chơi chính thức và vẫn thuộc quyền sở hữu
-           của những chủ sở hữu tương ứng.</p>
+        <h3>Open source project</h3>
+        <p>Volt Maps is a community mirror of the Reborn WebGL player.
+           No account, no trackers, no data collected: everything runs on your
+           machine, fully offline.</p>
+        <p>Maps come from the official game content and remain the property
+           of their respective owners.</p>
       </div>
       <div>
-        <h3>Ủng hộ</h3>
-        <p>Bản sao này miễn phí và sẽ tiếp tục miễn phí. Nếu thấy hữu ích,
-           bạn có thể quyên góp để giúp dự án duy trì.</p>
-        <a class="lien-don" href="https://paypal.me/AdamMezerai" target="_blank" rel="noopener">Quyên góp — paypal.me/AdamMezerai</a>
+        <h3>Support</h3>
+        <p>The mirror is free and will stay that way. If it serves you,
+           a donation helps keep it alive.</p>
+        <a class="lien-don" href="https://paypal.me/AdamMezerai" target="_blank" rel="noopener">Donate — paypal.me/AdamMezerai</a>
       </div>
       <div>
-        <h3>Thông tin kỹ thuật</h3>
-        <p>Trình chơi <code>reborn-shared-enhanced-local</code> · service worker giải mã
-           · bộ nhớ đệm trên đĩa · kích hoạt được ký cục bộ.</p>
-        <p>Chế độ chơi: <b>Nâng cao</b> (bản build hợp nhất) và <b>Luyện tập</b>.</p>
+        <h3>Technical</h3>
+        <p>Player <code>reborn-shared-enhanced-local</code> · decryption service
+           worker · persistent disk cache · locally signed activation.</p>
+        <p>Playable modes: <b>Enhanced</b> (unified build) and <b>Training</b>.</p>
       </div>
     </div>
     <div class="bas">
-      <span>Nội dung trò chơi © SYBO Games · bản sao do volt thực hiện</span>
+      <span>contenu du jeu © SYBO Games · miroir made by volt</span>
     </div>
   </footer>
 </div>
@@ -585,25 +586,25 @@
 <!-- ==================== MODALE : CHOIX DU MODE ==================== -->
 <div id="modale" hidden>
   <div class="feuille">
-    <h3 id="modale-nom">Bản đồ</h3>
-    <p class="sous">Chọn phiên bản muốn chơi — mỗi chế độ có đường dẫn riêng.</p>
+    <h3 id="modale-nom">Carte</h3>
+    <p class="sous">Pick the version to launch — each mode has its own URL.</p>
     <a class="choix" id="choix-enhanced" href="#">
       <span class="ico">E+</span>
-      <span><span class="t">Nâng cao</span>
-      <div class="d">Phiên bản nâng cao — trò chơi đầy đủ như trên trang gốc.</div></span>
+      <span><span class="t">Enhanced</span>
+      <div class="d">The enhanced edition — the full game, just like the original site.</div></span>
     </a>
     <a class="choix" id="choix-training" href="#">
       <span class="ico">T</span>
-      <span><span class="t">Luyện tập</span>
-      <div class="d">Chế độ luyện tập: làm quen đường chạy và các kỹ thuật.</div></span>
+      <span><span class="t">Training</span>
+      <div class="d">Training mode: learn the tracks and tricks.</div></span>
     </a>
     <a class="choix" id="choix-pogo" href="#" hidden>
       <span class="ico">P</span>
       <span><span class="t">Pogo</span>
-      <div class="d">Chế độ Pogo — bật nhảy bằng gậy pogo!</div></span>
+      <div class="d">Pogo mode — ride the pogo stick!</div></span>
     </a>
     <div class="rang-actions">
-      <button class="btn btn-secondaire" id="modale-fermer">Hủy</button>
+      <button class="btn btn-secondaire" id="modale-fermer">Cancel</button>
     </div>
   </div>
 </div>
@@ -613,28 +614,28 @@
   <canvas id="unity-canvas"></canvas>
 
   <div id="chargement">
-    <div class="titre" id="titre-chargement">Đang tải…</div>
+    <div class="titre" id="titre-chargement">Loading…</div>
     <div class="piste"><div id="barre"></div></div>
-    <div id="statut">Đang chuẩn bị…</div>
+    <div id="statut">Preparing…</div>
   </div>
 
   <div id="invite-demarrage" aria-hidden="true">
     <div class="panneau-invite">
-      <div class="titre-invite">▶ Nhấp vào trò chơi để bắt đầu</div>
-      <div class="texte-invite">Sau khi tải xong, trò chơi cần bạn nhấp chuột để hiện menu.
-        Nếu có cửa sổ cảnh báo, hãy đóng bằng ✕ rồi nhấp lại.</div>
+      <div class="titre-invite">▶ Click in the game to start</div>
+      <div class="texte-invite">After loading, the engine waits for a real click
+        before drawing the menu. If a warning popup appears, close it (✕) then click.</div>
     </div>
   </div>
 
   <div id="erreur" hidden>
     <div class="panneau-erreur">
-      <h2>Không thể mở bản đồ</h2>
+      <h2>Unable to launch the map</h2>
       <p id="message-erreur"></p>
       <pre id="journal"></pre>
       <div class="rang-actions">
-        <button class="btn btn-primaire" id="btn-reessayer">Thử lại</button>
-        <button class="btn btn-secondaire" id="btn-vider">Xóa bộ nhớ đệm Unity</button>
-        <button class="btn btn-secondaire" id="btn-retour2">Về thư viện bản đồ</button>
+        <button class="btn btn-primaire" id="btn-reessayer">Retry</button>
+        <button class="btn btn-secondaire" id="btn-vider">Clear Unity cache</button>
+        <button class="btn btn-secondaire" id="btn-retour2">Back to maps</button>
       </div>
     </div>
   </div>
@@ -648,59 +649,59 @@
   var FPS_MOYEN = {'atlanta':54, 'bali':48, 'bangkok':50, 'barcelona':50, 'beijing':43, 'beijing-cn':48, 'berlin':50, 'buenos-aires':48, 'cairo':49, 'chang-an-cn':47, 'chicago':46, 'chicago-3-11':49, 'classic':50, 'copenhagen':49, 'copenhagen-super-runner':49, 'cosmic-crossroads':46, 'dubai':47, 'dunhuang':50, 'easter-ireland':47, 'edinburgh-cn':47, 'greece':50, 'guangzhou-cn':45, 'guilin-cn':51, 'hangzhou':49, 'harbin-cn':51, 'haunted-hood':50, 'havana':46, 'hawaii':47, 'hong-kong':47, 'houston':44, 'iceland':49, 'journey-through-china-cn':48, 'journey-to-the-east':60, 'kenya':49, 'las-vegas':49, 'london':48, 'lunar-new-year':50, 'luoyang':50, 'macau-cn':50, 'marrakesh':50, 'mexico':48, 'mexico-city':51, 'miami':47, 'monaco':49, 'moscow':50, 'mumbai':49, 'new-orleans':51, 'new-york':50, 'north-pole':48, 'oxford':50, 'paris':50, 'paris-cn':50, 'peru':51, 'prague':50, 'rio':49, 'rome':44, 'saint-petersburg':46, 'sakura-tokyo':48, 'san-francisco':51, 'sao-paulo':50, 'seoul':49, 'shenzhen':49, 'shenzhen-showdown':50, 'singapore':50, 'space-station':50, 'st-petersburg':50, 'subway-city':47, 'suzhou':53, 'sydney':51, 'tokyo':50, 'transylvania':49, 'underwater':46, 'vancouver':51, 'vancouver-spring':49, 'venice':47, 'venice-beach':51, 'washington-dc':48, 'winter-holiday':48, 'winter-wonderland':49, 'wuhan':48, 'zurich':50};
 
   var META_CATALOGUE = {
-  'atlanta':{r:'Hoa Kỳ',c:'rgb(249 115 22)',v:'1.98'},
-  'bangkok':{r:'Thái Lan',c:'rgb(236 72 153)',v:'1.102'},
-  'barcelona':{r:'Tây Ban Nha',c:'rgb(249 115 22)',v:'1.76'},
-  'beijing':{r:'Trung Quốc',c:'rgb(239 68 68)',v:'1.114'},
-  'berlin':{r:'Đức',c:'rgb(234 179 8)',v:'1.92'},
+  'atlanta':{r:'United States',c:'rgb(249 115 22)',v:'1.98'},
+  'bangkok':{r:'Thailand',c:'rgb(236 72 153)',v:'1.102'},
+  'barcelona':{r:'Spain',c:'rgb(249 115 22)',v:'1.76'},
+  'beijing':{r:'China',c:'rgb(239 68 68)',v:'1.114'},
+  'berlin':{r:'Germany',c:'rgb(234 179 8)',v:'1.92'},
   'buenos-aires':{r:'Argentina',c:'rgb(56 189 248)',v:'1.118'},
-  'cairo':{r:'Ai Cập',c:'rgb(245 158 11)',v:'1.81'},
-  'chicago':{r:'Hoa Kỳ',c:'rgb(251 146 60)',v:'3.11'},
-  'classic':{r:'Thành phố tàu điện ngầm',c:'rgb(239 68 68)',v:'1.0.4'},
-  'copenhagen-super-runner':{r:'Đan Mạch',c:'rgb(14 165 233)',v:'3.63'},
-  'dunhuang':{r:'Trung Quốc',c:'rgb(217 119 6)',v:'2.99.0'},
+  'cairo':{r:'Egypt',c:'rgb(245 158 11)',v:'1.81'},
+  'chicago':{r:'United States',c:'rgb(251 146 60)',v:'3.11'},
+  'classic':{r:'Subway City',c:'rgb(239 68 68)',v:'1.0.4'},
+  'copenhagen-super-runner':{r:'Denmark',c:'rgb(14 165 233)',v:'3.63'},
+  'dunhuang':{r:'China',c:'rgb(217 119 6)',v:'2.99.0'},
   'easter-ireland':{r:'Ireland',c:'rgb(74 222 128)',v:'3.61'},
-  'greece':{r:'Hy Lạp',c:'rgb(56 189 248)',v:'2.38'},
-  'hangzhou':{r:'Trung Quốc',c:'rgb(20 184 166)',v:'6.03.0'},
-  'haunted-hood':{r:'Đặc biệt',c:'rgb(168 85 247)',v:'3.19'},
+  'greece':{r:'Greece',c:'rgb(56 189 248)',v:'2.38'},
+  'hangzhou':{r:'China',c:'rgb(20 184 166)',v:'6.03.0'},
+  'haunted-hood':{r:'Special',c:'rgb(168 85 247)',v:'3.19'},
   'havana':{r:'Cuba',c:'rgb(34 197 94)',v:'1.90'},
-  'hawaii':{r:'Hoa Kỳ',c:'rgb(20 184 166)',v:'1.70'},
-  'hong-kong':{r:'Trung Quốc',c:'rgb(239 68 68)',v:'1.93'},
-  'houston':{r:'Hoa Kỳ',c:'rgb(59 130 246)',v:'1.111'},
-  'iceland':{r:'Iceland',c:'rgb(56 189 248)',v:'2.36'},
+  'hawaii':{r:'United States',c:'rgb(20 184 166)',v:'1.70'},
+  'hong-kong':{r:'China',c:'rgb(239 68 68)',v:'1.93'},
+  'houston':{r:'United States',c:'rgb(59 130 246)',v:'1.111'},
+  'iceland':{r:'Islande',c:'rgb(56 189 248)',v:'2.36'},
   'kenya':{r:'Kenya',c:'rgb(234 179 8)',v:'1.45'},
-  'las-vegas':{r:'Hoa Kỳ',c:'rgb(244 114 182)',v:'3.25.2'},
-  'london':{r:'Vương quốc Anh',c:'rgb(239 68 68)',v:'1.96.2'},
-  'lunar-new-year':{r:'Trung Quốc',c:'rgb(239 68 68)',v:'3.26.2'},
-  'luoyang':{r:'Trung Quốc',c:'rgb(126 52 91)',v:'3.3.0'},
+  'las-vegas':{r:'United States',c:'rgb(244 114 182)',v:'3.25.2'},
+  'london':{r:'United Kingdom',c:'rgb(239 68 68)',v:'1.96.2'},
+  'lunar-new-year':{r:'China',c:'rgb(239 68 68)',v:'3.26.2'},
+  'luoyang':{r:'China',c:'rgb(126 52 91)',v:'3.3.0'},
   'mexico':{r:'Mexico',c:'rgb(234 179 8)',v:'1.78'},
   'mexico-city':{r:'Mexico',c:'rgb(250 204 21)',v:'1.21'},
-  'miami':{r:'Hoa Kỳ',c:'rgb(244 114 182)',v:'1.105'},
+  'miami':{r:'United States',c:'rgb(244 114 182)',v:'1.105'},
   'monaco':{r:'Monaco',c:'rgb(244 63 94)',v:'1.87'},
-  'moscow':{r:'Nga',c:'rgb(96 165 250)',v:'1.108'},
-  'new-orleans':{r:'Hoa Kỳ',c:'rgb(168 85 247)',v:'3.33.4'},
-  'new-york':{r:'Hoa Kỳ',c:'rgb(59 130 246)',v:'1.91.2'},
-  'north-pole':{r:'Bắc Cực',c:'rgb(125 211 252)',v:'3.39'},
-  'paris':{r:'Pháp',c:'rgb(244 63 94)',v:'1.83'},
+  'moscow':{r:'Russia',c:'rgb(96 165 250)',v:'1.108'},
+  'new-orleans':{r:'United States',c:'rgb(168 85 247)',v:'3.33.4'},
+  'new-york':{r:'United States',c:'rgb(59 130 246)',v:'1.91.2'},
+  'north-pole':{r:'Arctic',c:'rgb(125 211 252)',v:'3.39'},
+  'paris':{r:'France',c:'rgb(244 63 94)',v:'1.83'},
   'rio':{r:'Brazil',c:'rgb(6 182 212)',v:'3.16.0'},
-  'san-francisco':{r:'Hoa Kỳ',c:'rgb(249 115 22)',v:'1.100'},
+  'san-francisco':{r:'United States',c:'rgb(249 115 22)',v:'1.100'},
   'sao-paulo':{r:'Brazil',c:'rgb(34 197 94)',v:'1.25'},
-  'seoul':{r:'Hàn Quốc',c:'rgb(99 102 241)',v:'3.20'},
+  'seoul':{r:'South Korea',c:'rgb(99 102 241)',v:'3.20'},
   'singapore':{r:'Singapore',c:'rgb(45 212 191)',v:'1.57'},
-  'space-station':{r:'Quỹ đạo',c:'rgb(96 165 250)',v:'2.11'},
-  'st-petersburg':{r:'Nga',c:'rgb(129 140 248)',v:'2.10'},
-  'subway-city':{r:'Đô thị',c:'rgb(56 189 248)',v:'2.37'},
-  'suzhou':{r:'Trung Quốc',c:'rgb(14 165 233)',v:'4.08.0'},
-  'tokyo':{r:'Nhật Bản',c:'rgb(168 85 247)',v:'3.17.1'},
+  'space-station':{r:'Orbital',c:'rgb(96 165 250)',v:'2.11'},
+  'st-petersburg':{r:'Russia',c:'rgb(129 140 248)',v:'2.10'},
+  'subway-city':{r:'Metropolis',c:'rgb(56 189 248)',v:'2.37'},
+  'suzhou':{r:'China',c:'rgb(14 165 233)',v:'4.08.0'},
+  'tokyo':{r:'Japan',c:'rgb(168 85 247)',v:'3.17.1'},
   'transylvania':{r:'Romania',c:'rgb(167 139 250)',v:'1.62'},
-  'underwater':{r:'Đại dương',c:'rgb(14 165 233)',v:'3.28'},
+  'underwater':{r:'Ocean',c:'rgb(14 165 233)',v:'3.28'},
   'vancouver':{r:'Canada',c:'rgb(34 197 94)',v:'3.37.1'},
-  'venice':{r:'Ý',c:'rgb(251 113 133)',v:'1.99'},
-  'venice-beach':{r:'Hoa Kỳ',c:'rgb(236 72 153)',v:'1.88'},
-  'winter-holiday':{r:'Đặc biệt',c:'rgb(56 189 248)',v:'1.112'},
-  'winter-wonderland':{r:'Áo',c:'rgb(96 165 250)',v:'3.39'},
-  'wuhan':{r:'Trung Quốc',c:'rgb(239 68 68)',v:'3.36.1'},
-  'zurich':{r:'Thụy Sĩ',c:'rgb(217 119 6)',v:'1.101'}
+  'venice':{r:'Italy',c:'rgb(251 113 133)',v:'1.99'},
+  'venice-beach':{r:'United States',c:'rgb(236 72 153)',v:'1.88'},
+  'winter-holiday':{r:'Special',c:'rgb(56 189 248)',v:'1.112'},
+  'winter-wonderland':{r:'Austria',c:'rgb(96 165 250)',v:'3.39'},
+  'wuhan':{r:'China',c:'rgb(239 68 68)',v:'3.36.1'},
+  'zurich':{r:'Switzerland',c:'rgb(217 119 6)',v:'1.101'}
   };
 
   var NOMS_SPECIAUX = {
@@ -708,7 +709,7 @@
     "washington-dc": "Washington D.C.", "sao-paulo": "São Paulo",
     "chicago-3-11": "Chicago 3:11", "rio": "Rio de Janeiro",
     "new-york": "New York", "las-vegas": "Las Vegas", "space-station": "Space Station",
-    "subway-city": "Thành phố tàu điện ngầm", "classic": "Cổ điển"
+    "subway-city": "Subway City", "classic": "Classic"
   };
 
   var DEGRADES = [
@@ -832,7 +833,7 @@
   function construireGrille() {
     var grille = $("grille");
     var slugs = Object.keys(cartes).sort(function (a, b) {
-      return nomAffiche(a).localeCompare(nomAffiche(b), "vi");
+      return nomAffiche(a).localeCompare(nomAffiche(b), "fr");
     });
     var frag = document.createDocumentFragment();
 
@@ -878,7 +879,7 @@
 
       var btnFav = document.createElement("button");
       btnFav.className = "btn-fav" + (estFavori(slug) ? " actif" : "");
-      btnFav.setAttribute("aria-label", "Thêm " + nomAffiche(slug) + " vào mục yêu thích");
+      btnFav.setAttribute("aria-label", "Add " + nomAffiche(slug) + " to favorites");
       btnFav.textContent = "★";
       btnFav.addEventListener("click", function (ev) {
         ev.preventDefault(); ev.stopPropagation();
@@ -888,7 +889,7 @@
       vignette.appendChild(btnFav);
 
       vignette.insertAdjacentHTML("beforeend",
-        '<button class="btn-jouer" aria-label="Chơi bản đồ ' + nomAffiche(slug) + '">▶</button>');
+        '<button class="btn-jouer" aria-label="Jouer à ' + nomAffiche(slug) + '">▶</button>');
 
       a.appendChild(vignette);
       a.addEventListener("click", function (ev) {
@@ -899,7 +900,7 @@
     });
 
     grille.appendChild(frag);
-    $("compteur").innerHTML = "<b>" + slugs.length + "</b> bản đồ";
+    $("compteur").innerHTML = "<b>" + slugs.length + "</b> maps";
 
     /* filtres par région */
     var regions = [];
@@ -907,7 +908,7 @@
       var r = (META_CATALOGUE[s] || {}).r;
       if (r && regions.indexOf(r) < 0) regions.push(r);
     });
-    regions.sort(function (x, y) { return x.localeCompare(y, "vi"); });
+    regions.sort(function (x, y) { return x.localeCompare(y, "fr"); });
     var barreFiltres = $("filtres");
     var appliquerFiltre = function (r) {
       var favs = lireFavs();
@@ -927,7 +928,7 @@
     groupes.forEach(function (r, ix) {
       var b = document.createElement("button");
       b.className = "filtre" + (ix === 0 ? " actif" : "");
-      b.textContent = r === "FAVS" ? "★ yêu thích" : (r === "All" ? "Tất cả" : r);
+      b.textContent = r === "FAVS" ? "★ favorites" : r;
       b.addEventListener("click", function () {
         document.querySelectorAll("#filtres .filtre").forEach(function (x) { x.classList.remove("actif"); });
         b.classList.add("actif");
@@ -976,9 +977,9 @@
 
   function afficherErreur(titre, detail) {
     $("statut").textContent = "";
-    $("titre-chargement").textContent = titre;
-    $("message-erreur").textContent = detail;
-    $("journal").textContent = journal.join("\n") || "(không có chi tiết)";
+    $("titre-chargement").textContent = window.voltLang.t(titre);
+    $("message-erreur").textContent = window.voltLang.t(detail);
+    $("journal").textContent = journal.join("\n") || "(aucun détail)";
     $("erreur").hidden = false;
     $("chargement").classList.add("parti");
   }
@@ -990,7 +991,7 @@
       return;
     }
     var info = cartes[slug];
-    if (!info) { alert("Không tìm thấy bản đồ: " + slug); return; }
+    if (!info) { alert(window.voltLang.t("Carte inconnue : " + slug)); return; }
     var modeGateway = MODES[mode];
 
     journal.length = 0;
@@ -999,14 +1000,14 @@
     $("erreur").hidden = true;
     $("chargement").classList.remove("parti");
     $("barre").style.width = "0%";
-    $("statut").textContent = "Đang chuẩn bị…";
+    $("statut").textContent = "Préparation…";
     $("titre-chargement").textContent = nomAffiche(slug);
-    document.title = nomAffiche(slug) + " · " + mode.charAt(0).toUpperCase() + mode.slice(1);
+    document.title = nomAffiche(slug) + " · " + window.voltLang.t(mode.charAt(0).toUpperCase() + mode.slice(1));
 
     if (!modeGateway) {
-      afficherErreur("Không có phiên bản cũ",
-        "Bản sao cục bộ chỉ có phiên bản Nâng cao. Phiên bản cũ " +
-        "chưa được tải về trước khi bị gỡ khỏi trang gốc.");
+      afficherErreur("Build legacy indisponible",
+        "Ce miroir local ne contient que le build « Enhanced ». L'ancien build " +
+        "n'a jamais été récupéré avant d'être supprimé chez le site d'origine.");
       return;
     }
 
@@ -1183,7 +1184,7 @@
       mode: modeGateway,
       activate: function (nonce) {
         console.log("[launch] activate() nonce=" + nonce);
-        $("statut").textContent = "Đang kích hoạt bản đồ…";
+        $("statut").textContent = "Activation de la carte…";
         $("barre").style.width = "100%";
         /* 1er choix : jeton FRAIS du gateway via le proxy local.
            Le handshake du service worker (clé de contenu protégé) est exigé. */
@@ -1219,7 +1220,7 @@
             });
             return rep.json();
           }).then(function (d) {
-            if (!d.activationToken) throw new Error(d.error || "Cổng kích hoạt không trả về mã xác thực");
+            if (!d.activationToken) throw new Error(d.error || "gateway sans jeton");
             /* horloge alignée sur le jeton réellement servi : son iat doit être
                « maintenant » pour le moteur (un iat futur = claims invalides) */
             try {
@@ -1279,13 +1280,13 @@
     var progMax = 0;
     var filet = setTimeout(function () {
       if (!instanceUnity)
-        afficherErreur("Tải quá lâu mà không có tiến triển",
-          "Đã hơn hai phút mà chưa tải thêm. Hãy kiểm tra máy chủ cục bộ " +
-          "(serve_localhost.py, cổng 8907) rồi thử lại. Nếu vẫn lỗi, " +
-          "xóa bộ nhớ đệm Unity bằng nút bên dưới.");
+        afficherErreur("Le chargement n'aboutit pas",
+          "Plus de deux minutes sans progression. Vérifie que le serveur local tourne " +
+          "(serve_localhost.py, port 8907) puis réessaie. Si le problème persiste, " +
+          "vide le cache Unity ci-dessous.");
     }, 120000);
 
-    $("statut").textContent = "Đang tải bộ máy trò chơi…";
+    $("statut").textContent = "Téléchargement du moteur…";
     /* garde anti double-injection : un 2e lancement dans la même page (bouton
        « Réessayer », relance) réévaluerait le loader — si une version déclare
        createUnityInstance en liaison lexicale (let), la redéclaration lève
@@ -1297,9 +1298,9 @@
         window.createUnityInstance = createUnityInstance;
       if (typeof window.createUnityInstance !== "function") {
         clearTimeout(filet);
-        afficherErreur("Không đọc được bộ khởi chạy",
-          "reborn-shared.loader.js không khai báo createUnityInstance " +
-          "(có thể bản lưu trong bộ nhớ đệm đã hỏng). Hãy xóa bộ nhớ đệm Unity rồi thử lại.");
+        afficherErreur("Loader illisible",
+          "reborn-shared.loader.js n'a pas défini createUnityInstance " +
+          "(version en cache corrompue ?). Vide le cache Unity puis réessaie.");
         return;
       }
       window.createUnityInstance($("unity-canvas"), {
@@ -1315,16 +1316,16 @@
         if (progres > progMax) {
           progMax = progres;
           $("barre").style.width = Math.round(progres * 100) + "%";
-          if (progres >= 1) $("statut").textContent = "Đang khởi tạo trò chơi…";
+          if (progres >= 1) $("statut").textContent = "Initialisation du moteur…";
         }
       }).then(function (inst) {
         instanceUnity = inst;
         clearTimeout(filet);
         $("chargement").classList.add("parti");
-        noterJournal("trò chơi đã sẵn sàng");
+        noterJournal("moteur prêt");
       }).catch(function (err) {
         clearTimeout(filet);
-        afficherErreur("Không thể khởi động trò chơi", String(err).slice(0, 300));
+        afficherErreur("Le moteur n'a pas pu démarrer", String(err).slice(0, 300));
       });
     };
     if (typeof window.createUnityInstance === "function") {
@@ -1337,9 +1338,9 @@
       script.src = dossier + "reborn-shared.loader.js?v=3";
       script.onerror = function () {
         clearTimeout(filet);
-        afficherErreur("Không tìm thấy bộ khởi chạy",
-          "Không thể tải tệp " + dossier + "reborn-shared.loader.js. " +
-          "Máy chủ cục bộ đã chạy trên cổng 8907 chưa?");
+        afficherErreur("Loader introuvable",
+          "Le fichier " + dossier + "reborn-shared.loader.js n'a pas pu être chargé. " +
+          "Le serveur local est-il lancé sur le port 8907 ?");
       };
       script.onload = lancerApresLoader;
       document.body.appendChild(script);
@@ -1404,7 +1405,7 @@
     }
     if (cible) lancerCarte(cible.slug, cible.mode);
   }).catch(function (e) {
-    $("compteur").textContent = "Không đọc được maps.json — máy chủ cục bộ đã chạy chưa?";
+    $("compteur").textContent = "maps.json illisible — serveur local lancé ?";
     console.error("maps.json :", e);
   });
 })();

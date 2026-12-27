@@ -1,29 +1,40 @@
-# Báo cáo cuối cùng — chạy voltmaps.xyz trên máy cục bộ (Subway Surfers WebGL)
+# Rapport final — voltmaps.xyz en local (Subway Surfers WebGL)
 
-Ngày: 11/09/2026 · Môi trường: localhost:8907 (`serve_localhost.py`), Chromium 1280×720 (`--use-gl=angle`), hồ sơ `.profil_nav`, bộ nhớ đệm đã được nạp trước (bản build và nội dung của 96 bản đồ đã được tải xuống đĩa).
+Date : 2026-09-11 · Environnement : localhost:8907 (`serve_localhost.py`), Chromium
+1280×720 (`--use-gl=angle`), profil `.profil_nav`, caches chauds (build + contenu
+des 96 cartes préchargés sur disque).
 
-## Tổng quan phạm vi hỗ trợ
+## Bilan de couverture
 
-| Hạng mục | Kết quả |
+| | |
 |---|---|
-| Slug trong danh sách của trang | **96** |
-| Bản đồ WebGL chơi được trên máy cục bộ | **81** (khởi động, chơi và đo đạc đều đạt) |
-| Mục không hoạt động trong danh sách | **15** |
-| Bản build Unity dùng chung | `enhanced-local-20260907t045830z` (khoảng 250 MB, lưu cục bộ) |
-| Nội dung bản đồ đã tải trước | khoảng 324 MB trong `cache/` |
+| Slugs dans le listing du site | **96** |
+| Cartes WebGL jouables en local | **81** (boot + gameplay + mesure OK) |
+| Entrées mortes du listing | **15** |
+| Build Unity partagé | `enhanced-local-20260907t045830z` (~250 Mo, local) |
+| Contenu des cartes préchargé | ~324 Mo dans `cache/` |
 
-**15 mục không hoạt động** không phải do cách thiết lập bản sao cục bộ:
+Les **15 entrées KO** ne sont pas des échecs du montage local :
+- 14 slugs suffixés d'un numéro de version (`barcelona-1-107-0`, `rio-1-7-3`,
+  `tokyo-1-84`…) sont des **entrées APK historiques** du listing : aucune donnée
+  WebGL n'existe pour elles, le SPA ne charge rien ;
+- `rio-de-janeiro` fait planter le SPA React lui-même
+  (`TypeError: Cannot read properties of null (reading 'map')` dans
+  `assets/COrjv8-3.js`) **avant même** l'initialisation du moteur Unity — entrée
+  cassée côté site, indépendante du localhost. La carte Rio jouable est `rio`.
 
-- 14 slug có hậu tố là số phiên bản (`barcelona-1-107-0`, `rio-1-7-3`, `tokyo-1-84`…) là **các mục APK cũ** trong danh sách: không có dữ liệu WebGL tương ứng, nên SPA không tải được nội dung.
-- `rio-de-janeiro` làm chính SPA React bị lỗi (`TypeError: Cannot read properties of null (reading 'map')` trong `assets/COrjv8-3.js`) **ngay trước khi** công cụ Unity được khởi tạo. Đây là mục lỗi từ trang gốc, không phụ thuộc localhost. Bản đồ Rio chơi được dùng slug `rio`.
+## Mesures par carte (chargement + gameplay)
 
-## Số đo từng bản đồ (tải và chơi)
+Méthode (`mesure_fps.py`) : `goto` → canvas → fin du splash → **temps de
+chargement** ; pause de 12 s (écran de chargement interne du jeu) ; lancement du
+gameplay (Espace) ; **mesure rAF de 12 s** (FPS moyen / min, écart-type).
 
-Phương pháp (`mesure_fps.py`): `goto` → canvas → kết thúc màn hình mở đầu → **đo thời gian tải**; chờ 12 giây (màn hình tải bên trong trò chơi); bắt đầu chơi (phím Cách); **đo rAF trong 12 giây** (FPS trung bình/tối thiểu, độ lệch chuẩn).
+**Chargement moyen : 3.0 s** (min 2,4 s, max 3,3 s) — tout vient du disque
+local. **FPS moyen global : 48.9** (médiane 49,1 ; plage 43,0–59,9 ;
+écart-type inter-cartes 2,2). Les FPS min bas (~0,5) sont les micro-saccades du
+tout début du gameplay (construction de la scène), pas l'état stabilisé.
 
-**Thời gian tải trung bình: 3,0 giây** (nhanh nhất 2,4 giây, chậm nhất 3,3 giây); toàn bộ dữ liệu lấy từ đĩa cục bộ. **FPS trung bình chung: 48,9** (trung vị 49,1; khoảng 43,0–59,9; độ lệch chuẩn giữa các bản đồ 2,2). FPS tối thiểu rất thấp (khoảng 0,5) là do các khựng hình nhỏ ở đầu lượt chơi khi dựng cảnh, không phải hiệu năng sau khi ổn định.
-
-| # | Bản đồ | Thời gian tải (giây) | FPS trung bình | FPS tối thiểu |
+| # | Carte | Chargement (s) | FPS moyen | FPS min |
 |---|-------|----------------|-----------|---------|
 | 1 | [atlanta](http://localhost:8907/atlanta/reborn/original) | 3.3 | 54.4 | 0.2 |
 | 2 | [bali](http://localhost:8907/bali/reborn/original) | 3.2 | 47.8 | 0.5 |
@@ -107,19 +118,25 @@ Phương pháp (`mesure_fps.py`): `goto` → canvas → kết thúc màn hình m
 | 80 | [wuhan](http://localhost:8907/wuhan/reborn/original) | 3.1 | 48.1 | 0.5 |
 | 81 | [zurich](http://localhost:8907/zurich/reborn/original) | 3.2 | 49.8 | 0.5 |
 
-## Phần nào chạy cục bộ, phần nào cần mạng
+## Ce qui est local vs en ligne
 
-- **Cục bộ**: trang web, các trang, bản build Unity (wasm + data + framework), nội dung mã hóa của 81 bản đồ, cấu hình, phản hồi API đã lưu trong bộ nhớ đệm (`cache/`, header `X-Cache: HIT`). Với phần dữ liệu lớn, máy chủ cũng hoạt động khi đặt `OFFLINE=1`.
-- **Trực tuyến (khoảng 2 KB mỗi lần khởi động)**: `POST /reborn-api/v1/activate`. Nonce do công cụ Unity tạo ở phía máy khách; máy chủ ký nonce trong `activationToken`, rồi mã C# kiểm tra token. Không thể dùng lại phản hồi khi ngoại tuyến (nonce không thể đoán trước); đây là điểm đánh đổi được ghi trong README ở thời điểm báo cáo.
+- **Local** : site, pages, build Unity (wasm + data + framework), contenu chiffré
+  des 81 cartes, configs, réponses d'API mises en cache (`cache/`, header
+  `X-Cache: HIT`). Le serveur marche aussi en `OFFLINE=1` pour tout le gros.
+- **En ligne (~2 Ko par lancement)** : `POST /reborn-api/v1/activate`. Le nonce
+  est généré par le moteur Unity côté client ; le serveur le signe dans
+  l'`activationToken`, que le C# vérifie. Réponse non rejouable hors ligne
+  (nonce imprévisible) — compromis documenté dans le README.
 
-## Cách chạy lại các bài kiểm tra
+## Reproduire les tests
 
 ```bash
 cd /home/pc/web/benchmark-voltmaps
-python3 serve_localhost.py 8907          # máy chủ (có thể chạy tách phiên: setsid nohup … &)
-python3 boot_test.py <slug>              # khởi động một bản đồ và chụp ảnh
-python3 mesure_fps.py <slug>…            # đo thời gian tải và FPS (tự tiếp tục)
-python3 prechauffage.py                  # nạp trước bộ nhớ đệm (tự tiếp tục)
+python3 serve_localhost.py 8907          # serveur (détaché si besoin : setsid nohup … &)
+python3 boot_test.py <slug>              # boot d'une carte + capture
+python3 mesure_fps.py <slug>…            # chargement + FPS (reprise auto)
+python3 prechauffage.py                  # préchargement des caches (reprise auto)
 ```
 
-Dữ liệu gốc: `raw/fps_cartes.json`, `raw/prechauffe_etat.json`; ảnh chụp trong `raw/fps/`, `raw/prechauffe/`, `raw/boot_*.png`.
+Données brutes : `raw/fps_cartes.json`, `raw/prechauffe_etat.json`,
+captures `raw/fps/`, `raw/prechauffe/`, `raw/boot_*.png`.
