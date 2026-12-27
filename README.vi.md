@@ -20,6 +20,17 @@ SURFVT_PUBLIC=/duong/dan/den/public python3 serve_localhost.py 8907
 
 Mở `http://localhost:8907/`. Thư viện liệt kê 26 bản đồ và Subway Crackers; nút chơi chỉ bật khi máy chủ tìm thấy trang, loader, manifest và các tệp WebGL cốt lõi của bản đồ. Các đường dẫn trò chơi là `/maps/<ten-ban-do>/`. Khi chưa có thư mục build, trang vẫn hiện danh sách nhưng báo rõ rằng game chưa được cài. Bạn không cần chạy `installe.py` để dùng SurfVT14.
 
+Nếu muốn tạo một thư mục chạy độc lập từ bản build đã có trên máy:
+
+```bash
+python3 build_surfvt14.py /duong/dan/den/public --check
+python3 build_surfvt14.py /duong/dan/den/public --output ./voltmaps-surfvt14
+cd voltmaps-surfvt14
+SURFVT_PUBLIC="$PWD/surfvt-public" python3 serve_localhost.py 8907
+```
+
+Lệnh build chỉ kiểm tra và đóng gói các tệp trên máy, không tải nội dung từ mạng hoặc biên dịch lại Unity. Nếu thiếu tệp game, lệnh sẽ dừng trước khi tạo gói. Việc tìm thấy các tệp cốt lõi chưa thay thế cho thử chơi một màn bằng trình duyệt.
+
 Không đưa tệp game hoặc các khóa riêng lên repo công khai. Trước khi phát hành website có nội dung game, hãy bảo đảm bạn có quyền phân phối nội dung đó.
 
 ## Ghi chú về bản Enhanced trước đây
