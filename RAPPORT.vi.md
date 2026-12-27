@@ -1,5 +1,7 @@
 # Báo cáo cuối cùng — chạy voltmaps.xyz trên máy cục bộ (Subway Surfers WebGL)
 
+[Bản gốc](RAPPORT.md)
+
 Ngày: 11/09/2026 · Môi trường: localhost:8907 (`serve_localhost.py`), Chromium 1280×720 (`--use-gl=angle`), hồ sơ `.profil_nav`, bộ nhớ đệm đã được nạp trước (bản build và nội dung của 96 bản đồ đã được tải xuống đĩa).
 
 ## Tổng quan phạm vi hỗ trợ

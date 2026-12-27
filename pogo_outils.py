@@ -188,7 +188,7 @@ LOADERS_4399 = {
 }
 
 TEMPLATE_CLASSIC = """<!DOCTYPE html>
-<html lang="vi">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -218,10 +218,11 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
 <body>
 <div id="game"></div>
 <div id="pogo-barre">
-  <span id="pogo-texte">Đang tải {titre} (Pogo)… khoảng {taille_mo} MB</span>
+  <span id="pogo-texte">Chargement de {titre} (pogo)… ≈ {taille_mo} Mo</span>
   <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
 </div>
 <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
+<script src="/langue.js?v=1"></script>
 <script src="/pogo/commun.js?v=4"></script>
 <script src="/pogo/sauvegarde.js?v=2"></script>
 {script_4399}<script src="/pogo/unity/UnityLoader.2019.2.js?v=2"></script>
@@ -230,14 +231,14 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
   var filet = null;
   function demarrer() {{
     filet = window.pogoFilet();
-    window.pogoUI.message("Đang tải {titre} (Pogo)… khoảng {taille_mo} MB (lần đầu: 1–2 phút; các lần sau dùng bộ nhớ đệm)", 0);
+    window.pogoUI.message("Chargement de {titre} (pogo)… ≈ {taille_mo} Mo (première visite : 1 à 2 min, ensuite en cache)", 0);
     window.pogoPatchCompression(window.UnityLoader);
     window.unityGame = window.UnityLoader.instantiate("game", "{json_local}", {{
       onProgress: function (instance, progres) {{
         window.__pogoProgres = progres;
         window.pogoUI.message(
-          progres < 1 ? "Đang tải… " + Math.round(progres * 100) + "%"
-                      : "Đang khởi tạo công cụ…",
+          progres < 1 ? "Chargement… " + Math.round(progres * 100) + "%"
+                      : "Initialisation du moteur…",
           progres * 100);
         if (progres >= 0.95) clearTimeout(filet);
       }},
@@ -261,7 +262,7 @@ TEMPLATE_CLASSIC = """<!DOCTYPE html>
 """
 
 TEMPLATE_REBORN = """<!DOCTYPE html>
-<html lang="vi">
+<html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -292,11 +293,12 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
 <div id="unity-container">
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="pogo-barre">
-    <span id="pogo-texte">Đang tải {titre} (Pogo)… khoảng {taille_mo} MB</span>
+    <span id="pogo-texte">Chargement de {titre} (pogo)… ≈ {taille_mo} Mo</span>
     <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
   </div>
   <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
 </div>
+<script src="/langue.js?v=1"></script>
 <script src="/pogo/commun.js?v=4"></script>
 <script>
 (function () {{
@@ -312,7 +314,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
     var suite = Promise.resolve([]);
     return urls.reduce(function (chaine, url, ix) {{
       return chaine.then(function (tampons) {{
-        window.pogoUI.message("Đang tải nội dung " + (ix + 1) + "/" +
+        window.pogoUI.message("Téléchargement du contenu " + (ix + 1) + "/" +
           urls.length + "…", (ix / urls.length) * 25);
         return fetch(url).then(function (rep) {{
           if (!rep.ok) throw new Error("HTTP " + rep.status + " — " + url);
@@ -323,7 +325,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
         }});
       }});
     }}, suite).then(function (tampons) {{
-      window.pogoUI.message("Đang ghép nội dung…", 28);
+      window.pogoUI.message("Fusion du contenu…", 28);
       var total = 0;
       tampons.forEach(function (t) {{ total += t.byteLength; }});
       var fusion = new Uint8Array(total);
@@ -349,12 +351,12 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
         return fichier(n) + "?v=tagbot1";
       }});
       return fusionnerParties(dataUrls).then(function (dataBlobUrl) {{
-        window.pogoUI.message("Đang khởi động công cụ…", 30);
+        window.pogoUI.message("Démarrage du moteur…", 30);
         return new Promise(function (resoudre, rejeter) {{
           var script = document.createElement("script");
           script.src = fichier(m.loaderUrl);
           script.onload = function () {{ resoudre(dataBlobUrl); }};
-          script.onerror = function () {{ rejeter(new Error("không tìm thấy loader")); }};
+          script.onerror = function () {{ rejeter(new Error("loader introuvable")); }};
           document.body.appendChild(script);
         }}).then(function (dataBlobUrl) {{
           var canvas = document.getElementById("unity-canvas");
@@ -380,7 +382,7 @@ TEMPLATE_REBORN = """<!DOCTYPE html>
             window.__pogoProgres = progres;
             var pct = 30 + progres * 70;
             window.pogoUI.message(
-              "Đang tải… " + Math.round(pct) + "%", pct);
+              "Chargement… " + Math.round(pct) + "%", pct);
             if (progres >= 0.98) {{
               clearTimeout(filet);
               var barre = document.getElementById("pogo-barre");

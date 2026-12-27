@@ -1,142 +1,228 @@
-# Volt Maps — bản sao ngoại tuyến của trình chơi WebGL Reborn
+# Volt Maps — miroir hors ligne du player WebGL Reborn
 
-Bản sao **mã nguồn mở**, **chạy hoàn toàn trên máy**, **không thu thập dữ liệu**: 80 bản đồ Subway Surfers « Enhanced » chạy mà không cần kết nối mạng. Ủng hộ dự án: [paypal.me/AdamMezerai](https://paypal.me/AdamMezerai).
+[Đọc bằng tiếng Việt](README.vi.md) · [Báo cáo tiếng Việt](RAPPORT.vi.md)
 
-[Phiên bản tiếng Pháp](README.fr.md) · [Báo cáo tiếng Việt](RAPPORT.md)
+Miroir **open source**, **100 % local**, **zéro donnée collectée** : les 80 cartes
+Subway Surfers « Enhanced » tournent sans aucune connexion. Support :
+[paypal.me/AdamMezerai](https://paypal.me/AdamMezerai).
 
-## Cài đặt
+## Installer
 
 ```bash
-python3 installe.py                 # cài đặt / sửa chữa (chạy lại vẫn an toàn) + kiểm tra khởi động
-python3 installe.py --prechauffer   # đồng thời lưu bản đồ vào bộ nhớ đệm (~1–2 giờ khi có mạng)
+python3 installe.py                 # installe / répare (idempotent) + vérifie un boot
+python3 installe.py --prechauffer   # + met en cache les cartes (~1-2 h en ligne)
 ```
 
-## Khởi động máy chủ
+## Démarrer le serveur
 
 ```bash
 python3 serve_localhost.py 8907
 ```
 
-Mặc định chạy ngoại tuyến (`ONLINE=1` cho phép dùng mạng làm phương án dự phòng). Sau đó mở **http://localhost:8907/** (công cụ yêu cầu dùng đúng tên máy `localhost`).
+Hors ligne par défaut (`ONLINE=1` réautorise le réseau en secours). Puis ouvrir
+**http://localhost:8907/** (hostname littéral `localhost` exigé par le moteur).
 
-### Bản đồ
+### Cartes
 
-```text
-http://localhost:8907/<carte>/reborn/enhanced   ví dụ: /paris/reborn/enhanced
-http://localhost:8907/pogo/<carte>/?mode=pogo   ví dụ: /pogo/transylvania/
-http://localhost:8907/training/<slug>/          ví dụ: /training/beijing/
+```
+http://localhost:8907/<carte>/reborn/enhanced   ex. /paris/reborn/enhanced
+http://localhost:8907/pogo/<carte>/?mode=pogo   ex. /pogo/transylvania/
+http://localhost:8907/training/<slug>/          ex. /training/beijing/
 ```
 
-Danh sách có 96 slug, trong đó **81 bản đồ chơi được** (các mục còn lại là slug APK cũ và `rio-de-janeiro`, mục làm ứng dụng SPA bị lỗi). Khi ngoại tuyến, `journey-to-the-east` (chưa từng được tải về) và `miami` (nội dung đã bị xóa ở nguồn) không hoạt động.
+96 slugs dans le listing, **81 jouables** (les autres : slugs APK historiques +
+`rio-de-janeiro` qui casse le SPA). Hors ligne : `journey-to-the-east` (jamais
+rapatrié) et `miami` (contenu supprimé en amont) ne fonctionnent pas.
 
-### Chế độ Pogo (các bản build từ ashuni.lol, bổ sung ngày 20/09/2026)
+### Mode Pogo (builds ashuni.lol, ajout du 20 sept. 2026)
 
-Có thêm chế độ **Pogo** trên 26 bản đồ: huy hiệu màu hổ phách `POGO` trên thẻ bản đồ trong thư viện, lựa chọn thứ ba trong hộp thoại và tuyến `/<carte>/reborn/pogo` chuyển đến `/pogo/<slug>/?mode=pogo` (trang chơi riêng). Các bản build lấy từ ashuni.lol, gồm hai kiến trúc:
+26 cartes proposent en plus un mode **Pogo** : un badge ambre `POGO` sur la
+carte de la galerie, un 3ᵉ choix dans la modale, et une route
+`/<carte>/reborn/pogo` qui redirige vers `/pogo/<slug>/?mode=pogo` (page de jeu
+dédiée). Builds récupérés d'ashuni.lol — deux architectures :
 
-- **reborn** (transylvania): `reborn.json` cùng các phần loader/framework/wasm/data, được khởi động bằng `createUnityInstance`; các phần dữ liệu được gộp thành một blob;
-- **classic** (25 bản đồ còn lại): các bản build Unity 2018/2019 chạy bằng `UnityLoader.2019.2.js` (bản ashuni đã chỉnh cho các bản build chia mô-đun) cùng manifest `build.json`. Có bốn biến thể loader chia mô-đun tùy bản đồ: `4399.js`, `4399.z.js`, `4399.sf.js`, `subwaySurf14.08.js`; miami dùng bản build tiêu chuẩn.
+- **reborn** (transylvania) : `reborn.json` + loader/framework/wasm/data parts
+  bootés par `createUnityInstance`, data parts fusionnées en blob ;
+- **classic** (25 autres) : builds Unity 2018/2019 pilotés par
+  `UnityLoader.2019.2.js` (version ashuni patchée pour les builds
+  « modularisés ») + un manifest `build.json`. Quatre variantes de loader
+  modularisé selon les cartes : `4399.js`, `4399.z.js`, `4399.sf.js`,
+  `subwaySurf14.08.js` ; miami est un build standard.
 
-Các điểm chính:
+Points clés :
 
-- **Bản build chọn chế độ Pogo qua URL của trang** (`?mode=pogo`, do `commun.js` đặt bắt buộc); phía trang không có mã phân tích chế độ này.
-- `sauvegarde.bin` (13.971 byte): dữ liệu lưu đi kèm ashuni (đã mở khóa nhân vật, khoảng 996 triệu xu, không có phần hướng dẫn) được đưa vào hệ thống tệp Emscripten ở giai đoạn `preRun` (`sauvegarde.js`, md5 cho các biến thể URL, chuyển thể từ tính năng « save100 » của họ). Không có tệp này, trò chơi bắt đầu từ đầu và hiện phần hướng dẫn.
-- `commun.js` còn cung cấp SDK Poki giả lập (stub chính thức của ashuni), cầu nối `initPokiBridge`/`commercialBreak`/`rewardedBreak`, giải nén linh hoạt gzip/brotli/dữ liệu không nén, vô hiệu hóa lớp phủ « trang web chính thức » và chặn chuyển hướng đến tavvkkj.xyz/ashuni.lol.
-- Các tệp dự phòng asm.js (`*.asm.*.unityweb`) **không** được tải về (bangkok, cairo, paris): mọi trình duyệt hiện đại đều dùng wasm.
-- **Đã tắt « Pogo xuất hiện trên mặt đất » (21/09):** các vật phẩm PogoStick được vô hiệu hóa trong 26 bản build (`pogo_outils.py nospawn`: đặt trọng số chọn của `PickupManager` về 0 và buộc tắt các `PickupSpawnPoint`; bản sao lưu `*.bak-original`). Vẫn có thể dùng Pogo bằng phím tùy chỉnh (mặc định P, `Game.StartPogostick`) và phím Cách ở transylvania.
-- **Nút « Sửa chữa »** (`commun.js` v4): khi tải gặp lỗi nghiêm trọng (bộ nhớ đệm/idbfs hỏng), nút này xóa localStorage, IndexedDB và Cache Storage của nguồn trang rồi tải lại.
-- Công cụ: `python3 pogo_outils.py inventaire|telecharger|pages|nospawn`.
+- le **mode pogo est choisi par le build via l'URL de la page**
+  (`?mode=pogo`, forcé par `commun.js`) — aucun parsing du mode n'existe
+  côté page ;
+- `sauvegarde.bin` (13 971 octets) : la sauvegarde embarquée d'ashuni
+  (personnages débloqués, ~996 M pièces, pas de tuto) est injectée dans le FS
+  Emscripten au `preRun` (`sauvegarde.js`, md5 des variantes d'URL — portage
+  de leur « save100 ») ; sans elle, jeu vierge + tutoriel ;
+- `commun.js` fournit aussi : SDK Poki factice (stub officiel d'ashuni),
+  pont `initPokiBridge`/`commercialBreak`/`rewardedBreak`, décompression
+  tolérante gzip/brotli/clair, neutralisation des overlays « site officiel »
+  et blocage des redirections vers tavvkkj.xyz/ashuni.lol ;
+- les replis asm.js (`*.asm.*.unityweb`) ne sont PAS rapatriés (bangkok,
+  cairo, paris) : tous les navigateurs modernes passent par wasm ;
+- **« pogo au sol » désactivé (21 sept.)** : les pickups PogoStick ont été
+  neutralisés dans les 26 builds (`pogo_outils.py nospawn` — poids du tirage
+  `PickupManager` → 0 + `PickupSpawnPoint` forcés désactivés, backups
+  `*.bak-original`). Le pogo reste accessible via la touche configurable
+  (défaut P, `Game.StartPogostick`) et Espace sur transylvania ;
+- **bouton « Réparer »** (`commun.js` v4) : sur erreur fatale au chargement
+  (cache/idbfs corrompu), un bouton efface localStorage + IndexedDB + Cache
+  Storage de l'origine puis recharge la page ;
+- outil : `python3 pogo_outils.py inventaire|telecharger|pages|nospawn`.
 
-### Chế độ Training (các bản build từ repo « Map-training- », bổ sung ngày 23/09/2026)
+### Mode Training (builds du repo « Map-training- », ajout du 23 sept. 2026)
 
-Các bản đồ Training tự chứa trong repo GitHub riêng tư của tác giả được phục vụ tại `/training/<slug>/` (trang Poki + `master-loader.js` + `Build/`):
+Les maps training auto-portées du repo GitHub privé du dev sont servies
+depuis `/training/<slug>/` (page Poki + `master-loader.js` + `Build/`) :
 
-- Hiện tại: **beijing** (44 MB). Trong hộp thoại của thư viện bản đồ, nút « Training » của beijing dẫn đến `/training/beijing/` (bảng `TRAINING_MAPS` trong `telechargement/index.html`); các bản đồ khác vẫn dùng chế độ Training của trình khởi chạy Enhanced.
-- `master-loader.js` của repo tham chiếu `loaderContainer` mà chưa khai báo (gây ReferenceError lúc khởi động); bản sửa được áp dụng lại sau mỗi lần đồng bộ.
-- Quy tắc bộ nhớ đệm giống `/pogo/`: bản build dùng `immutable` trong 30 ngày; trang và manifest dùng `no-cache`.
-- Công cụ: `python3 training_outils.py recuperer|inventaire` (sao chép repo bằng PAT trong remote của volt-maps, không ghi PAT ra văn bản thuần).
+- pour l'instant : **beijing** (44 Mo) — la modale de la galerie envoie le
+  bouton « Training » de beijing vers `/training/beijing/` (table
+  `TRAINING_MAPS` dans `telechargement/index.html`) ; les autres cartes
+  gardent le mode training du launcher enhanced ;
+- le `master-loader.js` du repo référence `loaderContainer` sans le déclarer
+  (ReferenceError au démarrage) : le fix est réappliqué à chaque synchro ;
+- règle de cache identique à /pogo/ : builds `immutable` 30 j, pages et
+  manifests `no-cache` ;
+- outil : `python3 training_outils.py recuperer|inventaire` (clone le repo
+  avec le PAT du remote volt-maps, jamais écrit en clair).
 
-## Máy chủ làm gì (`serve_localhost.py`)
+## Ce que fait le serveur (`serve_localhost.py`)
 
-- Phục vụ **bản sao cục bộ** của trang web (`telechargement/`, khoảng 900 MB: các trang, bản build Unity dùng chung, nội dung bản đồ, ảnh thu nhỏ, cấu hình).
-- Xử lý URL gọn của SPA và các tuyến trò chơi `/<carte>/reborn/<mode>`.
-- **Bộ nhớ đệm lưu trên đĩa** (`cache/`): lần truy cập đầu lấy qua mạng rồi lưu lại; các lần sau phục vụ từ đĩa (`X-Cache: HIT`). Có thể tìm tệp dù URL chứa tham số `?troCors`.
-- **Kích hoạt hoàn toàn cục bộ**: yêu cầu `POST /reborn-api/v1/activate` được `activation_locale.py` xử lý (dùng lại gói dữ liệu đã lưu trong bộ nhớ đệm và tạo lại token có chữ ký bằng khóa cục bộ). `ACTIV_RESEAU=1` khôi phục proxy đến nguồn.
-- **CORS phản chiếu** (một phần JavaScript tự tạo URL localhost cố định).
+- Sert la **copie locale** du site (`telechargement/`, ~900 Mo : pages, build
+  Unity partagé, contenu des cartes, vignettes, configs).
+- Résout les URLs propres du SPA et les routes de jeu `/<carte>/reborn/<mode>`.
+- **Cache disque persistant** (`cache/`) : premier accès réseau → stocké, puis
+  servi du disque (`X-Cache: HIT`). Recherche tolérante au paramètre `?troCors`.
+- **Activation 100 % locale** : `POST /reborn-api/v1/activate` est intercepté par
+  `activation_locale.py` (enveloppe rejouée du cache + jeton re-minté signé par
+  la clé locale). `ACTIV_RESEAU=1` restaure le proxy amont.
+- **CORS réflexif** (une partie du JS construit des URLs localhost en dur).
 
-## Trình tự khởi động một bản đồ
+## Chaîne de démarrage d'une carte
 
-1. `assetDelivery: "same-origin-protected-streaming"` (bản vá « tiêu chuẩn » làm hỏng quá trình bắt tay).
-2. `assets/W4C2wK_u.js`: mở rộng bước kiểm tra URL (`kc()`) để chấp nhận `/builds/shared/` và `/reborn/content/`.
-3. Kích hoạt cục bộ: **dùng lại** gói nội dung từ phản hồi đã lưu trong bộ nhớ đệm (được mã hóa cho quá trình bắt tay ECDH cố định của service worker) và dựng lại token (nonce Unity hiện tại, `iat`/`exp` mới), **ký bằng khóa cục bộ** (`cle_activation.json`).
-4. `telechargement/index.html` (trình khởi chạy): can thiệp vào fetch/XHR và `window.open` (chuyển nút trong hộp thoại đến PayPal), cung cấp cầu nối `__TAVVKKJ_REBORN_LAUNCH__` để:
-   - đồng bộ **nonce của công cụ** với claim trong token được phục vụ (ghi lại UTF-8/UTF-16 trong vùng nhớ heap);
-   - chuyển gói dữ liệu cho service worker, rồi gửi một receipt **tối thiểu** cho công cụ;
-   - dùng thời gian thực qua `__TVK_ENV__.dateNow` (đóng băng đồng hồ làm quá trình tải bị kẹt; nhảy giờ làm kiểm tra thất bại — công cụ không kiểm tra hạn dùng).
-5. Framework `reborn-shared.framework.js.br` (**JavaScript không mã hóa**) đã được chỉnh:
-   - vô hiệu hóa `_VoltmapsEnvSurface`/`_VoltmapsEnvProbe`;
-   - chuyển `_ReconstructedRuntimeGetNowSeconds` và `_emscripten_date_now` sang `__TVK_ENV__.dateNow`;
-   - nút trong hộp thoại dùng `location.assign` để đến PayPal;
-   - tăng `?v=N` cho `frameworkUrl` (và `dataUrl`) sau mỗi lần sửa (UnityCache lập chỉ mục theo URL).
-6. Service worker giải mã nội dung TVKSPK1 (khóa trong gói dữ liệu, bắt tay ECDH cố định `raw/cle_ec_fixe.json`).
+1. `assetDelivery: "same-origin-protected-streaming"` (le patch « standard » casse
+   le handshake).
+2. `assets/W4C2wK_u.js` : validation des URLs (`kc()`) élargie à `/builds/shared/`
+   et `/reborn/content/`.
+3. Activation locale : enveloppe de contenu **rejouée** depuis la réponse en cache
+   (chiffrée pour le handshake ECDH fixe du SW) + jeton reconstruit (nonce Unity
+   courant, `iat`/`exp` frais) **signé par la clé locale** (`cle_activation.json`).
+4. `telechargement/index.html` (launcher) : hooks fetch/XHR + `window.open`
+   (redirection du bouton du popup vers PayPal), pont
+   `__TAVVKKJ_REBORN_LAUNCH__` qui :
+   - aligne le **nonce du moteur** sur le claim du jeton servi (réécriture UTF-8 /
+     UTF-16 dans le tas) ;
+   - délivre l'enveloppe au service worker puis un receipt **minimal** au moteur ;
+   - `__TVK_ENV__.dateNow` natif (une horloge figée bloque le chargement, un saut
+     d'horloge casse la validation — le moteur ne vérifie pas l'expiration).
+5. Framework `reborn-shared.framework.js.br` (**JS en clair**) patché :
+   - `_VoltmapsEnvSurface`/`_VoltmapsEnvProbe` neutralisés ;
+   - `_ReconstructedRuntimeGetNowSeconds` et `_emscripten_date_now` routés vers
+     `__TVK_ENV__.dateNow` ;
+   - bouton du popup : `location.assign` vers PayPal ;
+   - incrémenter `?v=N` sur `frameworkUrl` (et `dataUrl`) après chaque édition
+     (UnityCache).
+6. Contenu TVKSPK1 déchiffré par le SW (clés de l'enveloppe, handshake ECDH fixe
+   `raw/cle_ec_fixe.json`).
 
-## Bộ đếm giờ LiveSplit tích hợp (chuyển thể từ tavvkkj.xyz)
+## Timer natif LiveSplit (portage de tavvkkj.xyz)
 
-`telechargement/tro-timer.js` (được `index.html` tải trên các tuyến `/<carte>/reborn/<mode>`) dùng lại logic của « Cronômetro nativo » tích hợp trong trò chơi trên tavvkkj.xyz:
+`telechargement/tro-timer.js` (chargé par `index.html` sur les routes
+`/<carte>/reborn/<mode>`) reprend la logique du « Cronômetro nativo » intégré
+au jeu sur tavvkkj.xyz :
 
-- **Do chính trò chơi điều khiển**: framework của bản build cung cấp `_RebornTimerEvent`, phát `tro:unity-runtime-event`; bắt đầu khi có `reborn:runStarted`; tạm dừng do chết khi có `reborn:playerDied`/`saveMeShown`/`runEnded`/`gameEnded`; tạm dừng do nhặt xu khi có `reborn:coinCollected` (chống kích hoạt lặp trong 380 ms sau khi bắt đầu và 220 ms giữa các tín hiệu); tạm dừng khi có `reborn:pause`; tiếp tục khi có `reborn:runResumed` (hoặc `reborn:resume` nếu trò chơi đã tạm dừng, sau khoảng đệm 450 ms).
-- **Máy trạng thái LiveSplit** (NotRunning/Running/Paused/Ended): tách mốc, hoàn tác, đặt lại, tạm dừng; chặn nhấn lặp trong 300/600 ms; có thể đặt độ trễ.
-- **Phím tắt mặc định**: Numpad1 (iniciar/split — bắt đầu/tách mốc), Numpad3 (resetar — đặt lại), Numpad2 (pular — bỏ qua, không có tác dụng như bản gốc), Numpad8 (desfazer — hoàn tác); có thể gán lại trong menu.
-- **Cách vẽ canvas tương tự** (phông Century Gothic, chữ chuyển màu, đổ bóng, màu theo giai đoạn, định dạng 1 / 00:01 / 0:00:01, độ chính xác .2 / .23 / .234).
-- **Tương tác**: kéo để di chuyển; kéo cạnh hoặc giữ Shift và kéo để đổi kích thước (50–500 × 20–150); nhấp đúp để đặt lại; nhấp một lần mở menu tùy chọn (Ações — Hành động / Básico — Cơ bản / Auto — Tự động / Overlay — Lớp phủ / Render — Hiển thị / Aparência — Giao diện / Atalhos — Phím tắt).
-- **Cửa sổ bật ra riêng** Document Picture-in-Picture « TRO Timer ».
-- **Cài đặt trong `tro_settings_v1`** (nhánh `nativeTimer`): dùng cùng khóa với tavvkkj.xyz; người chơi chỉnh bộ đếm giờ ở đó sẽ thấy cài đặt tại đây và ngược lại. Các khóa JSON khác được giữ nguyên.
+- **pilotage par le jeu lui-même** : le framework du build expose
+  `_RebornTimerEvent` qui émet `tro:unity-runtime-event` ; départ sur
+  `reborn:runStarted`, pause « mort » sur `reborn:playerDied` / `saveMeShown` /
+  `runEnded` / `gameEnded`, pause « pièce » sur `reborn:coinCollected`
+  (anti-rebond 380 ms après le départ, 220 ms entre signaux), pause sur
+  `reborn:pause`, reprise sur `reborn:runResumed` (ou `reborn:resume` si la
+  pause venait du jeu, après un délai de grâce 450 ms) ;
+- **machine à états LiveSplit** (NotRunning/Running/Paused/Ended) : split,
+  undo, reset, pause ; anti double-pression 300/600 ms ; retard configurable ;
+- **raccourcis par défaut** Numpad1 (iniciar/split), Numpad3 (resetar),
+  Numpad2 (pular — sans effet, comme l'original), Numpad8 (desfazer),
+  capturables depuis le menu ;
+- **rendu canvas identique** (Century Gothic, dégradé de texte, ombres,
+  couleurs par phase, formats 1 / 00:01 / 0:00:01, précision .2 / .23 / .234) ;
+- **interactions** : glisser pour déplacer, bords ou Maj+glisser pour
+  redimensionner (50–500 × 20–150), double-clic = reset, clic = menu
+  d'options (Ações / Básico / Auto / Overlay / Render / Aparência / Atalhos) ;
+- **popup externe** Document Picture-in-Picture « TRO Timer » ;
+- **réglages dans `tro_settings_v1`** (sous-arbre `nativeTimer`) — la même clé
+  que tavvkkj.xyz : un joueur qui règle son timer là-bas retrouve ses
+  réglages ici, et réciproquement. Les autres clés du JSON sont préservées.
 
-## Các tập lệnh
+## Scripts
 
-| Tập lệnh | Chức năng |
+| script | rôle |
 |---|---|
-| `installe.py` | Cài đặt/sửa chữa toàn bộ |
-| `serve_localhost.py` | Máy chủ cục bộ, mặc định ngoại tuyến |
-| `boot_test.py <slug>` | Khởi động đầy đủ và chụp `raw/boot_*.png` |
-| `prechauffage.py` | Nạp trước vào bộ nhớ đệm (tiếp tục dựa trên `raw/prechauffe_etat.json`) |
-| `mesure_fps.py` | Đo thời gian tải và FPS từng bản đồ |
-| `diag_boot.py` | Chẩn đoán khi khởi động bị kẹt |
-| `activation_locale.py` | Kích hoạt cục bộ (gói dữ liệu và token) |
-| `pogo_outils.py` | Bản đồ Pogo: kiểm kê/tải về/tạo trang/tắt vật phẩm xuất hiện |
-| `training_outils.py` | Bản đồ Training của repo GitHub: đồng bộ/kiểm kê |
-| `audit_boot.py` | Kiểm tra bản sao đã triển khai: thư viện và quá trình khởi động Training/Pogo |
-| `changer_texte_popup.py` | Tùy chỉnh hộp thoại cảnh báo (mọi ngôn ngữ) |
-| `chasse_cle.py` / `brute_force_cle.py` | Tìm khóa công khai nhúng trong trò chơi (tệp lưu trữ) |
+| `installe.py` | installation/réparation complète |
+| `serve_localhost.py` | serveur local hors ligne par défaut |
+| `boot_test.py <slug>` | boot complet + capture `raw/boot_*.png` |
+| `prechauffage.py` | remplit les caches (reprise via `raw/prechauffe_etat.json`) |
+| `mesure_fps.py` | chargement + FPS par carte |
+| `diag_boot.py` | diagnostic d'un boot bloqué |
+| `activation_locale.py` | activation locale (enveloppe + jeton) |
+| `pogo_outils.py` | cartes pogo : inventaire / téléchargement / génération des pages / nospawn |
+| `training_outils.py` | maps training du repo GitHub : synchro / inventaire |
+| `audit_boot.py` | audit du miroir déployé : galerie + boot training + boot pogo |
+| `changer_texte_popup.py` | personnalise le popup d'avertissement (toutes langues) |
+| `chasse_cle.py` / `brute_force_cle.py` | recherche de la clé publique embarquée (archive) |
 
-## Những điểm dễ gặp lỗi
+## Pièges connus
 
-- Không chạy lại nguyên trạng `patch_urls.py`.
-- Với các đoạn mã đã nén: **không dùng chú thích `//`**; kiểm tra bằng `node --check`.
-- Sau khi sửa framework/service worker: xóa dữ liệu hồ sơ trình duyệt và tăng `?v=N` (`frameworkUrl`, `dataUrl`), vì UnityCache lập chỉ mục theo URL.
-- **Không bao giờ đóng băng `Date.now` trên toàn hệ thống** (loader sẽ bị kẹt), cũng không nhảy giờ (`activation_timeout`/`activation_expired`). Công cụ kiểm tra sự khớp nhau giữa `receipt.unityNonce`, nonce đã gửi và claim trong token; chữ ký cũng được kiểm tra (token của gateway thật là hợp lệ).
-- Với các tệp `.br` lớn: wasm/data không được nén; framework là JavaScript thuần.
-- Nên chạy máy chủ **tách khỏi phiên làm việc** (`setsid nohup … &`).
+- Ne pas relancer `patch_urls.py` tel quel.
+- Chunks minifiés : **aucun commentaire `//`** ; vérifier via
+  `node --check`.
+- Après édition du framework/SW : purger le profil + incrémenter `?v=N`
+  (`frameworkUrl`, `dataUrl`) — UnityCache indexe par URL.
+- **Ne jamais geler `Date.now` globalement** (loader bloqué) ni sauter l'horloge
+  (`activation_timeout` / `activation_expired`). Le moteur valide la cohérence
+  `receipt.unityNonce` ↔ nonce envoyé ↔ claim du jeton ; la signature est
+  vérifiée (jeton du vrai gateway = valide).
+- Gros `.br` : wasm/data non compressés, framework = JS brut.
+- Serveur à lancer **détaché** (`setsid nohup … &`).
 
-## Màn hình xám sau khi tải — chẩn đoán (13/09/2026)
+## Écran gris après chargement — diagnostic (13 sept. 2026)
 
-Có ba nguyên nhân riêng biệt, đều đã được xử lý trong `telechargement/index.html`:
+Trois causes distinctes, toutes corrigées dans `telechargement/index.html` :
 
-1. **Truy cập IP LAN qua HTTP** (`http://192.168.1.87:8907`): không phải ngữ cảnh bảo mật, nên công cụ từ chối (`Insecure connection not allowed` — « không cho phép kết nối không an toàn », chuỗi trong wasm) và service worker giải mã không thể đăng ký. **Cách khắc phục:** trình khởi chạy tự động chuyển đến đường hầm `https://nocoin.webtvmedia.net` (chỉ `localhost` được phục vụ trực tiếp).
-2. **Cần thao tác của người dùng:** sau « Installed N scene delta root(s) » (thông báo đã cài đặt N gốc cảnh), trình chơi đợi một cú nhấp thật (do chính sách âm thanh và hộp thoại « trang không chính thức » do trò chơi vẽ) trước khi vẽ menu; nếu không, canvas đứng ở màn hình xám. **Cách khắc phục:** hiện lời nhắc « ▶ Click in the game to start » (« Nhấp vào trò chơi để bắt đầu », `#invite-demarrage`), chỉ mang tính hiển thị và ẩn ngay khi nhận sự kiện `reborn:menuShown` (lắng nghe trên `window`, **không phải** `document`).
-3. **Trình khởi chạy có thêm mã theo dõi** (shim AudioContext, `devicePixelRatio: 1`, đồng hồ `__TVK_ENV__` đã đồng bộ…): công cụ đã khởi động (phát `menuShown`) nhưng **hình ảnh vẫn đứng yên**. Trình khởi chạy đơn giản trong repo này hiển thị trò chơi bình thường qua đường hầm cũng như trên máy cục bộ. Bản sao lưu của trình khởi chạy có mã theo dõi là `index.html.avant-fix-ecran-gris` trên máy chủ.
+1. **IP LAN en HTTP** (`http://192.168.1.87:8907`) : pas un contexte sécurisé →
+   le moteur refuse (`Insecure connection not allowed`, string du wasm) et le
+   SW de déchiffrement ne peut pas s'enregistrer. **Correctif** : le launcher
+   redirige automatiquement vers le tunnel `https://nocoin.webtvmedia.net`
+   (seul `localhost` reste servi en direct).
+2. **Geste utilisateur attendu** : après « Installed N scene delta root(s) »,
+   le player attend un vrai clic (politique audio + popup « site non
+   officiel » dessiné par le jeu) avant de dessiner le menu — sans lui, canvas
+   gris figé. **Correctif** : invite « ▶ Click in the game to start »
+   (`#invite-demarrage`), purement visuelle, masquée dès l'événement
+   `reborn:menuShown` (écouté sur `window`, PAS `document`).
+3. **Launcher « instrumenté » (shim AudioContext, `devicePixelRatio: 1`,
+   `__TVK_ENV__` horloge alignée…)** : le moteur démarrait (`menuShown` émis)
+   mais le **rendu restait figé**. Le launcher simple (celui de ce dépôt)
+   rend le jeu normalement via le tunnel comme en local. La sauvegarde du
+   launcher instrumenté est `index.html.avant-fix-ecran-gris` sur le serveur.
 
-Đã kiểm tra ngày 13/09 qua đường hầm: thư viện → bản đồ → menu hiển thị → chơi trọn một lượt (chạy, nhặt xu, kết thúc) trên Paris; menu có chuyển động trên Tokyo; chuyển hướng từ LAN sang đường hầm hoạt động.
+Vérifié le 13 sept. via tunnel : galerie → carte → menu rendu → partie
+complète (runs, pièces, game over) sur Paris ; menu animé sur Tokyo ;
+redirection LAN → tunnel active.
 
-## Triển khai trên mạng LAN
+## Déploiement LAN
 
 ```bash
 rsync -az --exclude .profil_nav --exclude raw ./ volt@192.168.1.87:~/voltmaps/
 ssh volt@192.168.1.87 'cd ~/voltmaps && setsid nohup python3 serve_localhost.py 8907 &'
 ```
 
-## Đường hầm Cloudflare (nocoin.webtvmedia.net)
+## Tunnel Cloudflare (nocoin.webtvmedia.net)
 
-Phải cài đặt `cloudflared` **và kết nối** với tài khoản Cloudflare của tên miền:
+`cloudflared` doit être installé **et connecté** au compte Cloudflare du domaine :
 
 ```bash
 cloudflared tunnel login
@@ -145,11 +231,15 @@ cloudflared tunnel route dns nocoin nocoin.webtvmedia.net
 cloudflared tunnel run --url http://localhost:8907 nocoin
 ```
 
-## Kết quả
+## Résultats
 
-Chơi được 81/96 bản đồ; đã xác nhận chạy ngoại tuyến trên paris, tokyo, classic, winter-holiday, beijing-cn, space-station, underwater, new-york, seoul, haunted-hood, sydney, bali, copenhagen-super-runner, journey-through-china-cn (đã vào menu **và** chơi thử: bắt đầu lượt chơi, ghi điểm). Thời gian tải khoảng 3 giây; FPS trung bình 48,9. Xem chi tiết trong [bản dịch báo cáo](RAPPORT.vi.md), `raw/fps_cartes.json`.
+81/96 cartes jouables ; hors ligne validé sur paris, tokyo, classic,
+winter-holiday, beijing-cn, space-station, underwater, new-york, seoul,
+haunted-hood, sydney, bali, copenhagen-super-runner, journey-through-china-cn
+(menu **et** gameplay : partie lancée, score enregistré). Chargement ~3 s,
+FPS moyen 48,9. Détails : `RAPPORT.md`, `raw/fps_cartes.json`.
 
-## Giấy phép / ghi công
+## Licence / crédits
 
-- Mã của bản sao: mã nguồn mở, do volt thực hiện.
-- Nội dung trò chơi © SYBO Games — chỉ dùng cho mục đích cá nhân, không được lưu trữ để phục vụ công khai.
+- Code du miroir : open source, made by volt.
+- Contenu du jeu © SYBO Games — usage strictement personnel, ne pas héberger.
