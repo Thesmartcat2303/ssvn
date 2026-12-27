@@ -1,17 +1,17 @@
-"""Serveur localhost pour tavvkkj.xyz — 100 % local, hors ligne par défaut.
+"""Máy chủ localhost cho tavvkkj.xyz — chạy cục bộ, mặc định ngoại tuyến.
 
-Ordre de résolution d'une requête :
-  1. copie locale            (telechargement/)
-  2. cache disque persistant (cache/)
-  3. réseau                   — uniquement si ONLINE=1
+Thứ tự xử lý yêu cầu:
+  1. bản sao cục bộ                (telechargement/)
+  2. bộ nhớ đệm lưu trên đĩa       (cache/)
+  3. mạng                         — chỉ khi ONLINE=1
 
-L'activation des cartes (/reborn-api/v1/activate) est intégralement locale :
-enveloppe de contenu rejouée depuis le cache + jeton re-minté et signé par la
-clé locale (activation_locale.py) — plus aucun appel réseau au gateway.
+Việc kích hoạt bản đồ (/reborn-api/v1/activate) được xử lý hoàn toàn cục bộ:
+lấy lại gói nội dung từ bộ nhớ đệm, tạo lại token và ký bằng khóa cục bộ
+(activation_locale.py), không cần gọi gateway qua mạng.
 
-Usage :
-  python3 serve_localhost.py [port]        (défaut 8907)
-  ONLINE=1 python3 serve_localhost.py      # autorise le réseau en secours
+Cách dùng:
+  python3 serve_localhost.py [port]        (mặc định 8907)
+  ONLINE=1 python3 serve_localhost.py      # cho phép dùng mạng dự phòng
 """
 import mimetypes
 import os
@@ -24,8 +24,8 @@ RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "telechargemen
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 ORIGINE = "https://tavvkkj.xyz"
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8907
-HOST = os.environ.get("HOST", "127.0.0.1")   # HOST=0.0.0.0 pour le LAN / tunnel
-OFFLINE = os.environ.get("ONLINE") != "1"   # hors ligne par défaut
+HOST = os.environ.get("HOST", "127.0.0.1")   # HOST=0.0.0.0 để dùng LAN / đường hầm
+OFFLINE = os.environ.get("ONLINE") != "1"   # mặc định ngoại tuyến
 
 TYPE_SUP = {".webp": "image/webp", ".js": "text/javascript", ".css": "text/css",
             ".html": "text/html; charset=utf-8", ".json": "application/json",
@@ -45,12 +45,11 @@ class Gestionnaire(BaseHTTPRequestHandler):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
 
     def _cors(self):
-        # une partie du code JS construit des URLs http://localhost:8907 en dur :
-        # ouvertes depuis 127.0.0.1:8907 cela devient une requête origine croisée.
-        # Sont autorisées : les origines locales (usage du miroir) et les domaines
-        # du jeu (le site officiel peut charger ses builds via le tunnel nocoin).
-        # Réfléchir n'importe quelle origine avec credentials laisserait n'importe
-        # quel site web lire le serveur — on reste en liste blanche.
+        # Một phần JavaScript dùng URL cố định http://localhost:8907; nếu mở
+        # trang từ 127.0.0.1:8907 thì yêu cầu sẽ khác nguồn.
+        # Chỉ cho phép nguồn cục bộ và tên miền của trò chơi (trang chính thức
+        # có thể tải bản build qua đường hầm nocoin). Phản chiếu mọi nguồn khi
+        # có thông tin xác thực sẽ cho phép trang bất kỳ đọc máy chủ này.
         origine = self.headers.get("Origin") if hasattr(self, "headers") else None
         if origine and re.fullmatch(
                 r"https?://([a-z0-9-]+\.)*(tavvkkj\.xyz|voltmaps\.xyz|webtvmedia\.net"
@@ -63,10 +62,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
     @staticmethod
     def _chemin_sure(chemin):
-        """None si le chemin décodé contient des caractères de contrôle (CRLF…)."""
+        """Trả về None nếu đường dẫn đã giải mã chứa ký tự điều khiển (CRLF…)."""
         return chemin if chemin and all(ord(c) >= 0x20 for c in chemin) else None
 
-    # ---------- local ----------
+    # ---------- tệp cục bộ ----------
     def _chemin_local(self, chemin_net):
         segs = [s for s in chemin_net.split("/") if s]
         variantes = [chemin_net] + ["/" + "/".join(segs[i:]) for i in range(1, min(4, len(segs)))]
@@ -81,37 +80,36 @@ class Gestionnaire(BaseHTTPRequestHandler):
     def _cache_control(chemin):
         chemin = chemin.replace("\\", "/")
         if "/game-assets/" in chemin:
-            return "public, max-age=2592000"          # vignettes : 30 j
+            return "public, max-age=2592000"          # ảnh thu nhỏ: 30 ngày
         if "/reborn/content/" in chemin or "/builds/" in chemin:
-            return "public, max-age=86400"            # contenu/builds : 24 h
+            return "public, max-age=86400"            # nội dung/bản build: 24 giờ
         if "/pogo/" in chemin or "/training/" in chemin:
-            # builds pogo / training immuables : le navigateur doit les garder
-            # (jusqu'à 160 Mo par carte, sans ça chaque lancement re-télécharge
-            # tout). Les pages/manifests restent no-cache pour que les
-            # correctifs passent immédiatement.
+            # Trình duyệt cần giữ các bản build Pogo/Training không đổi
+            # (có thể đến 160 MB mỗi bản đồ); nếu không sẽ tải lại mỗi lần mở.
+            # Trang và manifest dùng no-cache để bản sửa có hiệu lực ngay.
             if chemin.endswith(".html") or chemin.endswith(".json"):
                 return "no-cache"
             return "public, max-age=2592000, immutable"
-        return "no-cache"                             # html, api, json
+        return "no-cache"                             # HTML, API, JSON
 
     def _servir_fichier(self, chemin, code=200):
         with open(chemin, "rb") as f:
             corps = f.read()
         ext = os.path.splitext(chemin)[1].lower()
         ctype = TYPE_SUP.get(ext) or mimetypes.guess_type(chemin)[0] or "application/octet-stream"
-        # NB : dans ce miroir les fichiers ".br" ont été décompressés en place par
-        # le pipeline (le "framework.js.br" est du JavaScript pur). Le framework
-        # est chargé par une balise <script> : il doit donc partir en
-        # text/javascript SANS Content-Encoding, sinon les navigateurs (nosniff)
-        # refusent de l'exécuter — cas du tunnel nocoin où aucune couche JS locale
-        # ne vient le traiter. Les autres .br restent en octet-stream brut.
+        # Trong bản sao này, quy trình chuẩn bị đã giải nén tệp ".br" ngay tại
+        # chỗ ("framework.js.br" chứa JavaScript thuần). Framework được tải bằng
+        # thẻ <script>, nên phải trả kiểu text/javascript và KHÔNG có
+        # Content-Encoding; nếu không, trình duyệt (nosniff) sẽ không chạy nó.
+        # Điều này xảy ra qua đường hầm nocoin, nơi không có lớp JS cục bộ xử lý.
+        # Các tệp .br khác vẫn được gửi dưới dạng octet-stream thô.
         encodage = None
         if ext == ".js.br" or chemin.lower().endswith(".js.br"):
             ctype = "text/javascript"
-        # les .wasm.br du build enhanced sont du wasm BRUT (décompressé en place
-        # par le pipeline, cf. note ci-dessus) : sans application/wasm, Unity
-        # passe compileStreaming en échec et retombe sur ArrayBuffer (boot plus
-        # lent + erreur console « Incorrect response MIME type »).
+        # Các tệp .wasm.br của bản Enhanced chứa wasm THÔ (đã giải nén tại chỗ).
+        # Thiếu application/wasm thì compileStreaming của Unity thất bại và
+        # phải chuyển sang ArrayBuffer (khởi động chậm hơn, console báo
+        # « Incorrect response MIME type »).
         if chemin.lower().endswith(".wasm.br") or ext == ".wasm":
             ctype = "application/wasm"
         try:
@@ -130,12 +128,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    # ---------- cache ----------
+    # ---------- bộ nhớ đệm ----------
     def _cle_cache(self, chemin_net):
         partie = urlsplit(chemin_net)
         cle = partie.path.strip("/") + ("@" + partie.query if partie.query else "")
-        # les POST api (activate/session) ont un corps déterministe (nonce + handshake
-        # fixés) : on l'incorpore à la clé pour que la réponse soit rejouable hors ligne
+        # Nội dung POST API (activate/session) xác định được (nonce và bước bắt
+        # tay cố định); đưa vào khóa để có thể dùng lại phản hồi khi ngoại tuyến.
         corps = getattr(self, "_corps", b"") or b""
         if corps:
             import hashlib
@@ -143,7 +141,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         cle = re.sub(r"[^A-Za-z0-9._@=-]", "_", cle)
         if not cle:
             cle = "index"
-        if len(cle) > 200:   # URLs à hash longs -> nom stable tronqué
+        if len(cle) > 200:   # URL có mã băm dài -> rút gọn thành tên ổn định
             cle = cle[:100] + "_" + re.sub(r"[^A-Za-z0-9]", "", cle)[-40:]
         return os.path.join(CACHE, cle)
 
@@ -169,29 +167,29 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return True
         return False
 
-    # ---------- réseau ----------
+    # ---------- mạng ----------
     def _proxy(self):
         corps_req = getattr(self, "_corps", None)
         partie = urlsplit(self.path)
         chemin = unquote(partie.path)
-        # API reborn : /reborn-api/* -> https://reborn.tavvkkj.xyz/*  (évite le CORS)
+        # API Reborn: /reborn-api/* -> https://reborn.tavvkkj.xyz/* (tránh CORS).
         if chemin.startswith("/reborn-api/"):
-            # activation locale : enveloppe rejouée du cache + token signé localement
-            # (ACTIV_RESEAU=1 restaure le proxy amont, utile pour rafraîchir le cache)
+            # Kích hoạt cục bộ: lấy lại gói từ bộ nhớ đệm và ký token trên máy.
+            # ACTIV_RESEAU=1 bật proxy nguồn để làm mới bộ nhớ đệm.
             if (chemin.rstrip("/") == "/reborn-api/v1/activate"
                     and self.command == "POST" and os.environ.get("ACTIV_RESEAU") != "1"):
                 try:
                     import activation_locale
                     statut, data, ctype = activation_locale.activer(corps_req)
                 except Exception as e:
-                    sys.stderr.write("activation locale: %r\n" % (e,))
-                    statut, data, ctype = 500, b'{"erreur":"activation locale"}', "application/json"
+                    sys.stderr.write("lỗi kích hoạt cục bộ: %r\n" % (e,))
+                    statut, data, ctype = 500, '{"erreur":"lỗi kích hoạt cục bộ"}'.encode("utf-8"), "application/json"
                 self._repondre(statut, ctype, data)
                 return
             cle = self._cle_cache("/reborn-api" + partie.path[len("/reborn-api"):] +
                                   (("?" + partie.query) if partie.query else ""))
-            # le corps POST est déterministe (nonce + handshake fixés localement) :
-            # la réponse (envelope, tokens) est rejouable telle quelle hors ligne
+            # Nội dung POST xác định được (nonce và bước bắt tay cố định trên
+            # máy), nên có thể dùng lại phản hồi khi ngoại tuyến.
             if self._servir_cache(cle):
                 return
             import urllib.request as _ur
@@ -200,14 +198,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
             for h in ("Accept", "Content-Type", "User-Agent"):
                 if self.headers.get(h):
                     req.add_header(h, self.headers[h])
-            # l'API valide l'origine : on se présente comme le site officiel
+            # API kiểm tra nguồn; gửi yêu cầu với nguồn là trang chính thức.
             req.add_header("Origin", "https://tavvkkj.xyz")
             req.add_header("Referer", "https://tavvkkj.xyz/")
             if corps_req and b"activate" in partie.path.encode():
-                sys.stderr.write("corps activate: %s\n" % corps_req[:800].decode("utf-8", "replace"))
+                sys.stderr.write("nội dung activate: %s\n" % corps_req[:800].decode("utf-8", "replace"))
             if OFFLINE:
                 try:
-                    corps = b'{"erreur":"api reborn indisponible hors ligne"}'
+                    corps = '{"erreur":"API Reborn không khả dụng khi ngoại tuyến"}'.encode("utf-8")
                     self.send_response(502)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(corps)))
@@ -225,15 +223,15 @@ class Gestionnaire(BaseHTTPRequestHandler):
                     self.send_response(rep.status)
                     self.send_header("Content-Type", ctype)
                     self.send_header("Content-Length", str(len(data)))
-                    # removed
+                    # Đã bỏ phần xử lý header cũ.
                     self._cors()
                     self.end_headers()
                     if self.command != "HEAD":
                         self.wfile.write(data)
             except Exception as e:
-                sys.stderr.write("proxy reborn: %r\n" % (e,))
+                sys.stderr.write("lỗi proxy Reborn: %r\n" % (e,))
                 try:
-                    corps = b'{"erreur":"api reborn indisponible"}'
+                    corps = '{"erreur":"API Reborn không khả dụng"}'.encode("utf-8")
                     self.send_response(502)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(corps)))
@@ -246,8 +244,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
         cle = self._cle_cache(self.path)
         if self._servir_cache(cle):
             return
-        # le moteur demande le contenu tantôt avec le ?troCors=… du SW, tantôt
-        # sans : réessaie la variante inverse avant de déclarer forfait
+        # Công cụ đôi lúc yêu cầu nội dung có ?troCors=… của service worker,
+        # đôi lúc không; thử dạng còn lại trước khi báo không tìm thấy.
         if chemin.startswith("/reborn/content/"):
             partie_q = urlsplit(self.path)
             if partie_q.query:
@@ -257,10 +255,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 if self._servir_cache(self._cle_cache(chemin + "?troCors=local-fe4e150b20e9")):
                     return
         if OFFLINE:
-            corps = b"404 hors ligne (non precharge)"
+            corps = "404 ngoại tuyến (chưa tải trước)".encode("utf-8")
             try:
                 self.send_response(404)
-                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Content-Length", str(len(corps)))
                 self.send_header("X-Cache", "OFFLINE-MISS")
                 self._cors()
@@ -272,7 +270,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
         try:
             import urllib.request
             import urllib.error
-            # le contenu des cartes et les builds vivent sur assets.*, le reste sur l'origine principale
+            # Nội dung bản đồ và bản build ở assets.*; phần khác ở nguồn chính.
             if chemin.startswith("/reborn/content/") or chemin.startswith("/builds/"):
                 origine = "https://assets.tavvkkj.xyz"
             else:
@@ -288,10 +286,10 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 self._repondre(rep.status, ctype, data)
         except Exception as e:
             sys.stderr.write("proxy %s: %r\n" % (chemin[:80], e))
-            corps = b"502 amont indisponible"
+            corps = "502 máy chủ nguồn không khả dụng".encode("utf-8")
             try:
                 self.send_response(502)
-                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Content-Length", str(len(corps)))
                 self._cors()
                 self.end_headers()
@@ -324,15 +322,15 @@ class Gestionnaire(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    # ---------- méthodes ----------
+    # ---------- phương thức HTTP ----------
     def do_GET(self):
         partie = urlsplit(self.path)
         chemin = unquote(partie.path)
         if self._chemin_sure(chemin) is None:
-            return self._repondre(400, "text/plain", b"400 chemin invalide")
-        # routes de jeu (<carte>/reborn/<mode>) : toujours la coquille SPA locale,
-        # AVANT la recherche de fichiers (sinon /x/reborn/enhanced tombe sur
-        # enhanced.html — stub de redirection — et recharge la galerie)
+            return self._repondre(400, "text/plain; charset=utf-8", "400 đường dẫn không hợp lệ".encode("utf-8"))
+        # Với tuyến trò chơi (<carte>/reborn/<mode>), luôn trả vỏ SPA cục bộ
+        # TRƯỚC khi tìm tệp (nếu không, /x/reborn/enhanced có thể trỏ tới
+        # enhanced.html — trang chuyển hướng — rồi tải lại thư viện bản đồ).
         if not os.path.splitext(chemin)[1] and "/reborn/" in chemin:
             coquille = _fichier_existant("index.html")
             if coquille:
@@ -342,12 +340,12 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if chemin.endswith(".html") and not chemin.startswith("/assets/"):
                 return self._rediriger(chemin[:-5] or "/")
             return self._servir_fichier(cible)
-        # nom de fichier littéral "?v=3" (favicon, etc.)
+        # Tên tệp có chứa nguyên văn "?v=3" (favicon, v.v.).
         brut = chemin + (("?" + partie.query) if partie.query else "")
         p = _fichier_existant(brut)
         if p:
             return self._servir_fichier(p)
-        # route SPA inconnue (ex. /atlanta/reborn/original) -> coquille SPA locale
+        # Tuyến SPA chưa biết (ví dụ /atlanta/reborn/original) -> vỏ SPA cục bộ.
         if not os.path.splitext(chemin)[1] and "/reborn/" in chemin:
             coquille = _fichier_existant("index.html")
             if coquille:
@@ -368,20 +366,20 @@ class Gestionnaire(BaseHTTPRequestHandler):
             pass
 
     def do_POST(self):
-        # corps lu une seule fois ; on ferme la connexion : un POST servi depuis le
-        # cache sans consommer son corps désynchroniserait le keep-alive (le JSON
-        # serait ensuite lu comme ligne de méthode HTTP -> 501).
+        # Chỉ đọc nội dung yêu cầu một lần rồi đóng kết nối. Nếu trả POST từ
+        # bộ nhớ đệm mà không đọc hết nội dung, keep-alive sẽ lệch trạng thái
+        # (JSON còn lại bị đọc thành phương thức HTTP và trả lỗi 501).
         try:
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = 0
-        n = max(0, min(n, 1 << 20))   # plafond : aucun POST légitime > 1 Mio
+        n = max(0, min(n, 1 << 20))   # Giới hạn: POST hợp lệ không quá 1 MiB.
         self._corps = self.rfile.read(n) if n > 0 else b""
         self.close_connection = True
         self._proxy()
 
     def _rediriger(self, vers):
-        vers = "".join(c for c in vers if ord(c) >= 0x20)   # pas d'injection d'en-tête
+        vers = "".join(c for c in vers if ord(c) >= 0x20)   # Ngăn chèn header.
         try:
             self.send_response(301)
             self.send_header("Location", vers)

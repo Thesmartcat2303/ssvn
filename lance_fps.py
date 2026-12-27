@@ -1,4 +1,4 @@
-"""Lance mesure_fps.py carte par carte avec un timeout dur (subprocess)."""
+"""Chạy mesure_fps.py lần lượt cho từng bản đồ với thời hạn cứng (tiến trình con)."""
 import json
 import os
 import subprocess
@@ -12,7 +12,7 @@ TIMEOUT = 240
 
 slugs = [l.strip() for l in open(LISTE) if l.strip()]
 for slug in slugs:
-    # sauter si déjà fait (reprise)
+    # Bỏ qua bản đồ đã đo để có thể tiếp tục lần chạy trước.
     try:
         etat = json.load(open(ETAT))
         if etat.get(slug, {}).get("ok"):
@@ -26,7 +26,7 @@ for slug in slugs:
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         code = r.returncode
     except subprocess.TimeoutExpired:
-        code = "TIMEOUT"
-    print(f"{slug}: {code} en {int(time.time()-t0)}s", flush=True)
+        code = "HẾT GIỜ"
+    print(f"{slug}: {code} sau {int(time.time()-t0)} giây", flush=True)
 
-print("DONE", flush=True)
+print("HOÀN TẤT", flush=True)

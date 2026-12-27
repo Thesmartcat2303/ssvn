@@ -1,4 +1,4 @@
-"""Diagnostic : état du SW, messages console complets, DOM visible après boot."""
+"""Chẩn đoán: trạng thái service worker, toàn bộ log console và DOM sau khi khởi động."""
 import sys
 import time
 
@@ -16,7 +16,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: print(f"[pageerror] {str(e)[:220]}", flush=True))
 
     page.goto(URL, wait_until="commit", timeout=30000)
-    print("== page lancée, attente 75 s", flush=True)
+    print("== đã mở trang, đợi 75 giây", flush=True)
     time.sleep(75)
 
     etat = page.evaluate("""async () => {

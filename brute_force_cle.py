@@ -1,8 +1,8 @@
-"""Force brute : retrouve la clé publique Ed25519 embarquée dans le wasm.
+"""Dò tìm khóa công khai Ed25519 được nhúng trong wasm.
 
-Scanne toutes les fenêtres de 32 octets du fichier et teste chacune contre une
-paire (message, signature) authentique (token accepté par le client).
-Usage : python3 brute_force_cle.py [wasm|data]
+Quét từng đoạn 32 byte trong tệp và kiểm tra bằng một cặp (thông điệp,
+chữ ký) thật (token được máy khách chấp nhận).
+Cách dùng: python3 brute_force_cle.py [wasm|data]
 """
 import base64
 import json
@@ -49,9 +49,9 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(max_workers=24) as ex:
         for r in ex.map(travail, taches):
             if r:
-                print("★ CLÉ TROUVÉE @", hex(r[0]), "=", r[1], flush=True)
+                print("★ ĐÃ TÌM THẤY KHÓA @", hex(r[0]), "=", r[1], flush=True)
                 json.dump({"fichier": cible, "offset": r[0], "publique": r[1]},
                           open(os.path.join(DOSSIER, "raw", "cle_publique_trouvee.json"), "w"))
                 break
         else:
-            print(f"{cible} épuisé ({time.time()-t0:.0f}s), rien trouvé", flush=True)
+            print(f"đã quét hết {cible} ({time.time()-t0:.0f} giây), không tìm thấy", flush=True)

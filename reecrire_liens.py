@@ -1,5 +1,5 @@
-"""Réécrit tous les liens internes des .html téléchargés en URLs racine propres,
-sans extension .html, pour que le routeur SPA du site fonctionne en localhost.
+"""Đổi liên kết nội bộ trong các tệp .html đã tải thành URL gốc gọn,
+không có đuôi .html, để bộ định tuyến SPA chạy được trên localhost.
 """
 import os
 import re
@@ -12,19 +12,19 @@ DOMAINE = "voltmaps.xyz"
 MOTIF_ATTR = re.compile(r'((?:href|src)=")([^"]+)(")')
 
 def nettoyer(cible):
-    """-> URL racine propre (str) si lien interne local, sinon None (laisser tel quel)."""
+    """Trả về URL gốc gọn (str) cho liên kết nội bộ; trả None để giữ nguyên."""
     if cible.startswith(("#", "mailto:", "tel:", "data:", "javascript:")):
         return None
     parties = urlsplit(cible)
     if parties.scheme and parties.scheme not in ("http", "https"):
         return None
     if parties.netloc and parties.netloc != DOMAINE:
-        return None   # lien externe -> inchangé
+        return None   # Liên kết ngoài -> giữ nguyên.
     chemin = parties.path or "/"
     if not chemin.startswith("/"):
         chemin = posixpath.normpath(posixpath.join("/", chemin))
     chemin = posixpath.normpath(chemin)
-    # retirer l'extension .html des PAGES (pas des assets)
+    # Bỏ đuôi .html của TRANG, không sửa tệp tài nguyên.
     if chemin.endswith(".html"):
         chemin = chemin[:-5] or "/"
     return chemin + (("?" + parties.query) if parties.query else "") + \
@@ -36,7 +36,7 @@ def traiter(chemin_fichier):
     texte = open(chemin_fichier, encoding="utf-8", errors="replace").read()
     def remplacer(m):
         avant, cible, apres = m.groups()
-        # interstitiel anti-pub -> aller directement à la page de jeu
+        # Bỏ trang trung gian chống quảng cáo để đến thẳng trang chơi.
         if "verificar-anuncios" in cible and "return=" in cible:
             ex = re.search(r"return=([^&\"']+)", cible)
             if ex:
@@ -66,4 +66,4 @@ for racine, _, fichiers in os.walk(RACINE):
             total += 1
             if traiter(os.path.join(racine, f)):
                 modifies += 1
-print(f"{modifies}/{total} fichiers HTML réécrits")
+print(f"đã sửa liên kết trong {modifies}/{total} tệp HTML")

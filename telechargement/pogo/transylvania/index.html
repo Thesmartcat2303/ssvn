@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -30,7 +30,7 @@
 <div id="unity-container">
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="pogo-barre">
-    <span id="pogo-texte">Chargement de Transylvania (pogo)… ≈ 161 Mo</span>
+    <span id="pogo-texte">Đang tải bản đồ Transylvania (pogo)… ≈ 161 MB</span>
     <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
   </div>
   <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
@@ -50,7 +50,7 @@
     var suite = Promise.resolve([]);
     return urls.reduce(function (chaine, url, ix) {
       return chaine.then(function (tampons) {
-        window.pogoUI.message("Téléchargement du contenu " + (ix + 1) + "/" +
+        window.pogoUI.message("Đang tải nội dung " + (ix + 1) + "/" +
           urls.length + "…", (ix / urls.length) * 25);
         return fetch(url).then(function (rep) {
           if (!rep.ok) throw new Error("HTTP " + rep.status + " — " + url);
@@ -61,7 +61,7 @@
         });
       });
     }, suite).then(function (tampons) {
-      window.pogoUI.message("Fusion du contenu…", 28);
+      window.pogoUI.message("Đang ghép nội dung…", 28);
       var total = 0;
       tampons.forEach(function (t) { total += t.byteLength; });
       var fusion = new Uint8Array(total);
@@ -87,7 +87,7 @@
         return fichier(n) + "?v=tagbot1";
       });
       return fusionnerParties(dataUrls).then(function (dataBlobUrl) {
-        window.pogoUI.message("Démarrage du moteur…", 30);
+        window.pogoUI.message("Đang khởi động trò chơi…", 30);
         return new Promise(function (resoudre, rejeter) {
           var script = document.createElement("script");
           script.src = fichier(m.loaderUrl);
@@ -118,7 +118,7 @@
             window.__pogoProgres = progres;
             var pct = 30 + progres * 70;
             window.pogoUI.message(
-              "Chargement… " + Math.round(pct) + "%", pct);
+              "Đang tải… " + Math.round(pct) + "%", pct);
             if (progres >= 0.98) {
               clearTimeout(filet);
               var barre = document.getElementById("pogo-barre");

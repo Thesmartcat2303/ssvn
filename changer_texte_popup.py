@@ -1,24 +1,24 @@
-"""Change le texte du popup d'avertissement du jeu (toutes les langues).
+"""Đổi nội dung hộp thoại cảnh báo của trò chơi (mọi ngôn ngữ).
 
-Le texte vit dans les tables de localisation (TextAsset `*_locale`) du bundle
-`data.unity3d` embarqué dans `reborn-shared.data.br`. Ce script :
-  1. extrait le bundle du conteneur UnityWebData ;
-  2. édite les clés CLOUDSAVE_STATUS_ORIGIN_* dans chaque langue (UnityPy) ;
-  3. ré-empacte le bundle (LZ4) et reconstruit le conteneur (offsets à jour) ;
-  4. met à jour `reborn/config/shared-enhanced-local-*.json` (taille + sha256) ;
-  5. incrémente le `?v=N` de `dataUrl` dans `index.html` (invalidation UnityCache).
+Nội dung nằm trong bảng bản địa hóa (TextAsset `*_locale`) của gói
+`data.unity3d` nhúng trong `reborn-shared.data.br`. Tập lệnh này:
+  1. lấy gói ra khỏi kho UnityWebData;
+  2. sửa các khóa CLOUDSAVE_STATUS_ORIGIN_* của từng ngôn ngữ (UnityPy);
+  3. nén lại gói (LZ4) và dựng lại kho chứa (cập nhật vị trí byte);
+  4. cập nhật `reborn/config/shared-enhanced-local-*.json` (kích thước + sha256);
+  5. tăng `?v=N` của `dataUrl` trong `index.html` (làm mới UnityCache).
 
-Usage — deux façons de personnaliser le texte :
+Cách dùng — hai cách tùy chỉnh nội dung:
 
-  A) éditer le dictionnaire TEXTE ci-dessous puis :
+  A) sửa từ điển TEXTE bên dưới rồi chạy:
      python3 changer_texte_popup.py
 
-  B) en ligne de commande (titre, info1, info2, [bouton]) :
-     python3 changer_texte_popup.py "Mon titre" "Ma ligne 1\nMa ligne 2" "Ma note"
-     python3 changer_texte_popup.py "Mon titre" "Ma ligne 1" "Ma note" "Mon bouton"
+  B) truyền bằng dòng lệnh (tiêu đề, dòng 1, dòng 2, [nút]):
+     python3 changer_texte_popup.py "Tiêu đề" "Dòng 1\nDòng 2" "Ghi chú"
+     python3 changer_texte_popup.py "Tiêu đề" "Dòng 1" "Ghi chú" "Nút bấm"
 
-Dans les textes, « \\n » = retour à la ligne. Relancer le script est sans risque :
-il repart du fichier actuel et réapplique les nouveaux textes.
+Trong nội dung, « \\n » là ký tự xuống dòng. Có thể chạy lại tập lệnh:
+nó dùng tệp hiện có và áp dụng lại nội dung mới.
 """
 import hashlib
 import json
@@ -34,23 +34,23 @@ DATA = BUILD + "/reborn-shared.data.br"
 CONFIG = "telechargement/reborn/config/shared-enhanced-local-20260907t045830z.json"
 INDEX = "telechargement/index.html"
 
-# ←←← LE TEXTE DU POPUP PAR DÉFAUT (appliqué à toutes les langues) ↓↓↓
+# ←←← NỘI DUNG HỘP THOẠI MẶC ĐỊNH (áp dụng cho mọi ngôn ngữ) ↓↓↓
 TEXTE = {
-    "CLOUDSAVE_STATUS_ORIGIN_TITLE": "Miroir local",
-    "CLOUDSAVE_STATUS_ORIGIN_INFO1": "Tu joues sur ton miroir local —\naucune connexion requise.",
-    "CLOUDSAVE_STATUS_ORIGIN_INFO2": "Les runs faites ici ne comptent pas\nsur speedrun.com.",
-    # CLOUDSAVE_STATUS_ORIGIN_BUTTON : le bouton ouvre le site d'origine ;
-    # décommenter pour changer son libellé :
-    # "CLOUDSAVE_STATUS_ORIGIN_BUTTON": "Continuer",
+    "CLOUDSAVE_STATUS_ORIGIN_TITLE": "Bản sao trên máy",
+    "CLOUDSAVE_STATUS_ORIGIN_INFO1": "Bạn đang chơi trên bản sao cục bộ —\nkhông cần kết nối mạng.",
+    "CLOUDSAVE_STATUS_ORIGIN_INFO2": "Lượt chơi tại đây không được tính\ntrên speedrun.com.",
+    # CLOUDSAVE_STATUS_ORIGIN_BUTTON: nút mở trang gốc;
+    # bỏ dấu chú thích ở dòng dưới để đổi nhãn nút:
+    # "CLOUDSAVE_STATUS_ORIGIN_BUTTON": "Tiếp tục",
 }
 # ↑↑↑
 
 
 def textes_a_appliquer():
-    """Priorité aux arguments CLI : titre, info1, info2 [, bouton]."""
+    """Ưu tiên đối số dòng lệnh: tiêu đề, info1, info2 [, nút]."""
     textes = dict(TEXTE)
     if len(sys.argv) >= 4:
-        # « \n » tapé dans le shell devient un vrai retour à la ligne
+        # Chuỗi « \n » gõ trong shell trở thành ký tự xuống dòng thật.
         args = [a.replace("\\n", "\n") for a in sys.argv[1:]]
         textes["CLOUDSAVE_STATUS_ORIGIN_TITLE"] = args[0]
         textes["CLOUDSAVE_STATUS_ORIGIN_INFO1"] = args[1]
@@ -61,16 +61,16 @@ def textes_a_appliquer():
 
 
 def incrementer_version_data():
-    """Buste l'UnityCache du navigateur : ?v=N → ?v=N+1 sur dataUrl."""
+    """Làm mới UnityCache của trình duyệt: tăng ?v=N thành ?v=N+1 ở dataUrl."""
     h = open(INDEX, encoding="utf-8").read()
     m = re.search(r'reborn-shared\.data\.br\?v=(\d+)"', h)
     if m:
         h = h.replace(f'reborn-shared.data.br?v={m.group(1)}"',
                       f'reborn-shared.data.br?v={int(m.group(1)) + 1}"')
-    else:  # première fois : ajoute le paramètre
+    else:  # Lần đầu: thêm tham số.
         h = h.replace('reborn-shared.data.br",', 'reborn-shared.data.br?v=1",')
     open(INDEX, "w", encoding="utf-8").write(h)
-    print("index.html : cache data invalidé")
+    print("index.html: đã làm mới bộ nhớ đệm dữ liệu")
 
 
 def principal():
@@ -78,7 +78,7 @@ def principal():
     data = open(DATA, "rb").read()
     header_size = struct.unpack_from("<I", data, 16)[0]
 
-    # table des fichiers du conteneur
+    # Bảng tệp của kho chứa.
     i, entrees, contenus = 20, [], {}
     while i < header_size:
         off, sz, nl = struct.unpack_from("<III", data, i)
@@ -88,7 +88,7 @@ def principal():
         entrees.append([off, sz, nom])
         contenus[nom] = data[off:off + sz]
 
-    # édition des tables de localisation dans le bundle
+    # Sửa các bảng bản địa hóa trong gói.
     env = UnityPy.load(contenus["data.unity3d"])
     modifies = 0
     for obj in env.objects:
@@ -104,11 +104,11 @@ def principal():
         ta.m_Script = json.dumps(table, indent=2, ensure_ascii=True)
         ta.save()
         modifies += 1
-    print(f"{modifies} tables de localisation mises à jour")
+    print(f"đã cập nhật {modifies} bảng bản địa hóa")
 
     t0 = time.time()
     nouveau_bundle = env.file.save(packer="lz4")
-    print(f"bundle ré-empacté : {len(nouveau_bundle)} o ({time.time()-t0:.0f}s)")
+    print(f"đã nén lại gói: {len(nouveau_bundle)} byte ({time.time()-t0:.0f} giây)")
 
     contenus["data.unity3d"] = nouveau_bundle
     bout = bytearray(data[:header_size])
@@ -137,7 +137,7 @@ def principal():
     json.dump(cfg, open(CONFIG, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
     incrementer_version_data()
-    print(f"terminé : {len(bout)} o — recharge la page (Ctrl+F5) pour voir le popup")
+    print(f"hoàn tất: {len(bout)} byte — tải lại trang (Ctrl+F5) để xem hộp thoại")
 
 
 if __name__ == "__main__":

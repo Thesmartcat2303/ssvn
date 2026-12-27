@@ -1,11 +1,10 @@
-"""Retrouve la clé publique Ed25519 embarquée du joueur Reborn.
+"""Tìm khóa công khai Ed25519 được nhúng trong trình chơi Reborn.
 
-Principe : le client vérifie la signature du token d'activation avec une clé
-publique compilée dans le build. On possède des paires (message, signature)
-authentiques (tokens en cache, acceptés par le client). On balaie les fenêtres
-de 32 octets autour des constantes Ed25519 classiques (ordre L, constante d,
-point générateur) et on teste chaque candidate : la seule qui vérifie la
-signature est la clé embarquée.
+Nguyên lý: máy khách xác minh chữ ký token kích hoạt bằng khóa công khai được
+biên dịch vào bản build. Các cặp (thông điệp, chữ ký) thật đã được lưu trong
+bộ nhớ đệm và được máy khách chấp nhận. Quét các đoạn 32 byte quanh hằng số
+Ed25519 (bậc L, hằng số d, điểm sinh) và thử từng ứng viên; khóa xác minh
+được chữ ký là khóa đã nhúng.
 """
 import base64
 import json
@@ -20,7 +19,7 @@ BUILD = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                      "telechargement", "builds", "shared",
                      "enhanced-local-20260907t045830z", "Build")
 
-# constantes Ed25519 (encodages little-endian)
+# Các hằng số Ed25519 (mã hóa little-endian).
 L = bytes.fromhex("edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010")
 D = bytes.fromhex("a3785913ca4deb75abd841414d0a700098e879777940c78c73fe6f2bee360352")
 B = bytes.fromhex("5866666666666666666666666666666666666666666666666666666666666666")
@@ -63,26 +62,26 @@ def candidats(data: bytes, ancre: bytes, rayon=64 * 1024):
 
 def chasse(chemin, paires, rayon):
     data = open(chemin, "rb").read()
-    print(f"{os.path.basename(chemin)} : {len(data)/1e6:.0f} Mo", flush=True)
+    print(f"{os.path.basename(chemin)}: {len(data)/1e6:.0f} MB", flush=True)
     vus = set()
     for nom, ancre in (("L", L), ("D", D), ("B", B)):
         positions = [m.start() for m in re.finditer(re.escape(ancre), data)]
-        print(f"  ancre {nom} : {[hex(p) for p in positions[:8]]}", flush=True)
+        print(f"  mốc {nom}: {[hex(p) for p in positions[:8]]}", flush=True)
         for pos in positions:
             for p, cand in candidats(data, ancre, rayon):
                 if cand in vus:
                     continue
                 vus.add(cand)
                 if verifier(cand, *paires[0]):
-                    # confirmation croisée sur les autres paires
+                    # Kiểm tra chéo với các cặp còn lại.
                     if all(verifier(cand, m, s) for m, s in paires):
-                        print(f"  ★ CLÉ TROUVÉE : {hex(p)} = {cand.hex()}", flush=True)
+                        print(f"  ★ ĐÃ TÌM THẤY KHÓA: {hex(p)} = {cand.hex()}", flush=True)
                         return p, cand
     return None, None
 
 if __name__ == "__main__":
     paires = paires_authentiques()
-    print(f"{len(paires)} paires (message, signature) authentiques chargées", flush=True)
+    print(f"đã tải {len(paires)} cặp (thông điệp, chữ ký) thật", flush=True)
     rayon = int(sys.argv[1]) if len(sys.argv) > 1 else 64 * 1024
     for f in ("reborn-shared.wasm.br", "reborn-shared.data.br"):
         pos, cle = chasse(os.path.join(BUILD, f), paires, rayon)
@@ -92,4 +91,4 @@ if __name__ == "__main__":
             print("→ raw/cle_publique_trouvee.json")
             break
     else:
-        print("clé non trouvée dans les rayons testés — élargir (rayon en arg)")
+        print("không tìm thấy khóa trong vùng đã quét — tăng bán kính bằng đối số")

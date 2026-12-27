@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="vi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -29,7 +29,7 @@
 <body>
 <div id="game"></div>
 <div id="pogo-barre">
-  <span id="pogo-texte">Chargement de Miami (pogo)… ≈ 44 Mo</span>
+  <span id="pogo-texte">Đang tải bản đồ Miami (pogo)… ≈ 44 MB</span>
   <div id="pogo-barre-vide"><div id="pogo-barre-plein"></div></div>
 </div>
 <div id="pogo-erreur"><p id="pogo-erreur-msg"></p></div>
@@ -41,14 +41,14 @@
   var filet = null;
   function demarrer() {
     filet = window.pogoFilet();
-    window.pogoUI.message("Chargement de Miami (pogo)… ≈ 44 Mo (première visite : 1 à 2 min, ensuite en cache)", 0);
+    window.pogoUI.message("Đang tải bản đồ Miami (pogo)… ≈ 44 MB (lần đầu: 1 đến 2 phút, những lần sau dùng bộ nhớ đệm)", 0);
     window.pogoPatchCompression(window.UnityLoader);
     window.unityGame = window.UnityLoader.instantiate("game", "/pogo/miami/build.json", {
       onProgress: function (instance, progres) {
         window.__pogoProgres = progres;
         window.pogoUI.message(
-          progres < 1 ? "Chargement… " + Math.round(progres * 100) + "%"
-                      : "Initialisation du moteur…",
+          progres < 1 ? "Đang tải… " + Math.round(progres * 100) + "%"
+                      : "Đang khởi tạo trò chơi…",
           progres * 100);
         if (progres >= 0.95) clearTimeout(filet);
       },

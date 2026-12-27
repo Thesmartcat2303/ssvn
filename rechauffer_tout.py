@@ -1,8 +1,8 @@
-"""Préchauffage complet : lance chaque carte pour tout mettre dans le cache
-serveur (cache/) et le cache du navigateur. Reprisable : les cartes déjà
-marquées ok dans raw/prechauffe_v2.json sont sautées.
+"""Nạp trước toàn bộ: mở từng bản đồ để lưu dữ liệu vào bộ nhớ đệm máy chủ
+(cache/) và trình duyệt. Có thể tiếp tục: bỏ qua bản đồ đã đánh dấu đạt
+trong raw/prechauffe_v2.json.
 
-Usage : python3 rechauffer_tout.py [slug1 slug2 …]
+Cách dùng: python3 rechauffer_tout.py [slug1 slug2 …]
 """
 import asyncio
 import json
@@ -43,7 +43,7 @@ async def main():
 
         for slug in slugs:
             if etat.get(slug, {}).get("ok"):
-                journal(f"[skip] {slug}")
+                journal(f"[bỏ qua] {slug}")
                 continue
             t0 = time.time()
             ok = False
@@ -54,13 +54,13 @@ async def main():
                 await page.goto(f"{BASE}/#jouer={slug}", wait_until="domcontentloaded")
                 try:
                     await asyncio.wait_for(autorise.wait(), timeout=150)
-                    # laisse le contenu se télécharger dans les caches
+                    # Đợi nội dung được tải vào bộ nhớ đệm.
                     await page.wait_for_timeout(45000)
                     ok = True
                 except asyncio.TimeoutError:
-                    journal(f"[warn] {slug} : pas d'autorisation en 150 s")
+                    journal(f"[cảnh báo] {slug}: chưa được cho phép sau 150 giây")
             except Exception as e:
-                journal(f"[erreur] {slug}: {str(e)[:100]}")
+                journal(f"[lỗi] {slug}: {str(e)[:100]}")
             finally:
                 try:
                     page.remove_listener("console", on_console)
@@ -68,7 +68,7 @@ async def main():
                     pass
             etat[slug] = {"ok": ok, "secondes": round(time.time() - t0)}
             json.dump(etat, open(ETAT, "w"), indent=1)
-            journal(f"[{'OK' if ok else 'KO'}] {slug} en {round(time.time()-t0)} s")
+            journal(f"[{'ĐẠT' if ok else 'LỖI'}] {slug} sau {round(time.time()-t0)} giây")
         await ctx.close()
 
 asyncio.run(main())
